@@ -1,0 +1,151 @@
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const config = require('./src/config');
+const db = require('./src/db');
+const googleAuth = require('./src/googleAuth');
+const mockData = require('./src/mockData');
+const gmbApi = require('./src/gmbApi');
+
+console.log('🧪 Starting Unit & Functional Tests...\n');
+
+// 1. Config Test
+console.log('1. Testing Config & Scopes...');
+assert.strictEqual(typeof config.PORT, 'number');
+assert.strictEqual(config.ENABLE_DEMO_MODE, true);
+assert(config.OAUTH_SCOPES.includes('https://www.googleapis.com/auth/business.manage'));
+assert(config.OAUTH_SCOPES.includes('email'));
+console.log('   ✅ Config loaded successfully with proper Google Business Profile scopes.');
+
+// 2. Google OAuth URL Generator Test
+console.log('2. Testing Google OAuth URL Generator...');
+// Temporarily set a dummy client ID for testing url generation
+config.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+const authUrl = googleAuth.getAuthUrl('test-state-xyz');
+assert(authUrl.startsWith('https://accounts.google.com/o/oauth2/v2/auth'));
+assert(authUrl.includes('test-client-id.apps.googleusercontent.com'));
+assert(authUrl.includes('access_type=offline'));
+assert(authUrl.includes('prompt=consent'));
+assert(authUrl.includes(encodeURIComponent('https://www.googleapis.com/auth/business.manage')));
+console.log('   ✅ Google OAuth 2.0 Auth URL conforms to Google specifications.');
+
+// 3. Database Persistence Test
+console.log('3. Testing Database (db.js)...');
+const testUser = db.saveUser('test_user_001', {
+  id: 'test_user_001',
+  email: 'client@example.com',
+  name: 'Client Business Owner',
+  isDemo: true
+});
+assert.strictEqual(testUser.id, 'test_user_001');
+
+const fetchedUser = db.getUser('test_user_001');
+assert.strictEqual(fetchedUser.email, 'client@example.com');
+
+const testSession = db.createSession('session_test_999', 'test_user_001');
+assert.strictEqual(testSession.userId, 'test_user_001');
+
+const fetchedSession = db.getSession('session_test_999');
+assert.strictEqual(fetchedSession.userId, 'test_user_001');
+
+// Test Manager Delegation DB operations
+const deleg = db.saveDelegation('loc_982741982', {
+  granted: true,
+  role: 'MANAGER',
+  managerEmail: 'vandanatewari83@gmail.com',
+  grantedAt: new Date().toISOString()
+});
+assert.strictEqual(deleg.granted, true);
+assert.strictEqual(deleg.role, 'MANAGER');
+
+const fetchedDeleg = db.getDelegation('loc_982741982');
+assert.strictEqual(fetchedDeleg.role, 'MANAGER');
+console.log('   ✅ Database read/write, sessions, and delegation tracking verified.');
+
+// 4. Mock Data & Performance Calculations Test
+console.log('4. Testing Mock Data & Performance Calculation Engine...');
+assert(mockData.MOCK_BUSINESSES.length >= 2);
+const biz1 = mockData.MOCK_BUSINESSES[0];
+assert(biz1.locationId);
+assert(biz1.keywords.length > 5);
+
+const perf30 = mockData.generateDailyTimeSeries(biz1.locationId, 30);
+assert.strictEqual(perf30.timeSeries.length, 30);
+assert(typeof perf30.totals.calls.value === 'number');
+assert(typeof perf30.totals.directions.value === 'number');
+assert(typeof perf30.totals.websiteClicks.value === 'number');
+assert(typeof perf30.totals.bookings.value === 'number');
+assert(perf30.totals.calls.growth.includes('%'));
+console.log(`   ✅ 30-Day Performance calculated: Calls=${perf30.totals.calls.value} (${perf30.totals.calls.growth}), Directions=${perf30.totals.directions.value} (${perf30.totals.directions.growth})`);
+
+// 5. Frontend Files Integrity Test
+console.log('5. Verifying Frontend HTML, CSS, and JS Assets...');
+const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+assert(indexHtml.includes('btn-google-login'));
+assert(indexHtml.includes('btn-demo-login'));
+assert(indexHtml.includes('Apna Business AI'));
+
+const dashboardHtml = fs.readFileSync(path.join(__dirname, 'public', 'dashboard.html'), 'utf8');
+assert(dashboardHtml.includes('kpi-calls-val'));
+assert(dashboardHtml.includes('kpi-directions-val'));
+assert(dashboardHtml.includes('performance-chart'));
+assert(dashboardHtml.includes('keywords-tbody'));
+assert(dashboardHtml.includes('btn-grant-manager'));
+assert(dashboardHtml.includes('posts-grid'));
+
+const css = fs.readFileSync(path.join(__dirname, 'public', 'css', 'styles.css'), 'utf8');
+assert(css.includes('.dashboard-layout'));
+assert(css.includes('.kpi-card'));
+assert(css.includes('.chart-container'));
+assert(css.includes('.posts-grid'));
+assert(css.includes('.app-footer'));
+assert(css.includes('.faq-section'));
+assert(css.includes('.btn-whatsapp'));
+
+// 5b. Footer, FAQ, Legal & Contact Details Verification
+assert(indexHtml.includes('app-footer'));
+assert(indexHtml.includes('+91-6389084862'));
+assert(indexHtml.includes('Susuhant Golf City Lucknow , Uttar Pradesh 226030'));
+assert(indexHtml.includes('faq-section'));
+assert(indexHtml.includes('legal-modal'));
+assert(indexHtml.includes('privacy-modal'));
+assert(indexHtml.includes('footer-whatsapp-btn'));
+assert(indexHtml.includes('btn-open-legal-terms'));
+assert(indexHtml.includes('btn-open-privacy-policy'));
+
+assert(dashboardHtml.includes('app-footer'));
+assert(dashboardHtml.includes('+91-6389084862'));
+assert(dashboardHtml.includes('Susuhant Golf City Lucknow , Uttar Pradesh 226030'));
+assert(dashboardHtml.includes('legal-modal'));
+assert(dashboardHtml.includes('privacy-modal'));
+
+// 5c. Image Assets & Visual Enhancements Verification
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'hero-maps-growth.jpg')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-gmb-posts.jpg')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-social-media.jpg')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-profile-optimization.jpg')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-competitor-radar.jpg')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-live-analytics.jpg')));
+assert(indexHtml.includes('hero-maps-growth.jpg'));
+assert(indexHtml.includes('feature-social-media.jpg'));
+assert(indexHtml.includes('hero-showcase-container'));
+assert(dashboardHtml.includes('hero-maps-growth.jpg'));
+assert(css.includes('.hero-showcase-container'));
+assert(css.includes('.growth-card.with-media'));
+
+const js = fs.readFileSync(path.join(__dirname, 'public', 'js', 'app.js'), 'utf8');
+assert(js.includes('renderChart'));
+assert(js.includes('refreshMetricsAndKeywords'));
+assert(js.includes('renderDelegationCard'));
+assert(js.includes('renderPosts'));
+console.log('   ✅ All frontend assets, templates, and scripts verified.');
+
+// 6. Test Local Posts
+console.log('6. Verifying Local Posts module...');
+assert(Array.isArray(biz1.posts));
+assert(biz1.posts.length >= 1);
+assert.strictEqual(typeof gmbApi.fetchLocalPosts, 'function');
+console.log('   ✅ Local posts data structure and API client verified.');
+
+console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');

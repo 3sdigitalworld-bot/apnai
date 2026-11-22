@@ -1,0 +1,23 @@
+{
+  "name": "apna-business-ai",
+  "version": "1.0.0",
+  "description": "Apna Business AI - India's Own Local Business Growth Platform & Google Business Profile Optimization WebApp",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node test_units.js"
+  },
+  "keywords": [
+    "apna-business-ai",
+    "google-business-profile",
+    "gmb",
+    "local-seo",
+    "google-maps-ranking",
+    "oauth2",
+    "performance-api",
+    "india-business"
+  ],
+  "author": "Apna Business AI Team",
+  "license": "MIT"
+}

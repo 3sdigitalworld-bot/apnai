@@ -1,0 +1,613 @@
+/**
+ * GMB Performance Dashboard & Manager Delegation Frontend App
+ */
+
+const state = {
+  user: null,
+  locations: [],
+  selectedLocation: null,
+  performanceData: null,
+  keywordsData: [],
+  selectedDays: 30,
+  activeChartMetric: 'all', // 'all', 'calls', 'directions', 'website'
+  keywordFilter: ''
+};
+
+// ==========================================
+// Toast Notifications
+// ==========================================
+function showToast(message, type = 'success') {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  const icon = type === 'success' ? '✅' : '⚠️';
+  toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    toast.style.transition = 'all 0.3s ease';
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
+// ==========================================
+// Initialization
+// ==========================================
+async function initDashboard() {
+  try {
+    // 1. Fetch current user
+    const userRes = await fetch('/api/user/me');
+    if (!userRes.ok) {
+      window.location.href = '/index.html';
+      return;
+    }
+    state.user = await userRes.json();
+    renderUserBadge();
+
+    // 2. Fetch locations
+    await loadLocations();
+
+    // 3. Setup event listeners
+    setupEventListeners();
+  } catch (err) {
+    console.error('Dashboard init error:', err);
+    showToast('Failed to initialize dashboard', 'error');
+  }
+}
+
+function renderUserBadge() {
+  const avatar = document.getElementById('user-avatar');
+  const name = document.getElementById('user-name');
+  const demoPill = document.getElementById('user-demo-pill');
+
+  if (avatar && state.user.picture) avatar.src = state.user.picture;
+  if (name) name.textContent = state.user.name || state.user.email;
+  if (demoPill) {
+    demoPill.style.display = state.user.isDemo ? 'inline-flex' : 'none';
+  }
+}
+
+async function loadLocations() {
+  const res = await fetch('/api/gmb/locations');
+  const data = await res.json();
+  state.locations = data.locations || [];
+
+  const selector = document.getElementById('location-select');
+  if (!selector) return;
+
+  selector.innerHTML = '';
+  if (state.locations.length === 0) {
+    selector.innerHTML = '<option value="">No locations available</option>';
+    return;
+  }
+
+  state.locations.forEach((loc, idx) => {
+    const opt = document.createElement('option');
+    opt.value = loc.locationId;
+    opt.textContent = `${loc.title} (${loc.primaryCategory})`;
+    selector.appendChild(opt);
+  });
+
+  // Pick first location
+  state.selectedLocation = state.locations[0];
+  selector.value = state.selectedLocation.locationId;
+
+  renderLocationDetails();
+  await refreshMetricsAndKeywords();
+}
+
+function renderLocationDetails() {
+  const loc = state.selectedLocation;
+  if (!loc) return;
+
+  // Title and category in meta card
+  const titleEl = document.getElementById('meta-title');
+  const catEl = document.getElementById('meta-category');
+  const addrEl = document.getElementById('meta-address');
+  const phoneEl = document.getElementById('meta-phone');
+  const statusEl = document.getElementById('meta-status');
+  const ratingEl = document.getElementById('meta-rating');
+
+  if (titleEl) titleEl.textContent = loc.title;
+  if (catEl) catEl.textContent = loc.primaryCategory;
+  if (addrEl) addrEl.textContent = loc.storefrontAddress;
+  if (phoneEl) phoneEl.textContent = loc.primaryPhone || 'None configured';
+  if (statusEl) statusEl.textContent = loc.status;
+  if (ratingEl) ratingEl.textContent = loc.rating ? `⭐ ${loc.rating} (${loc.reviewCount} reviews)` : 'No reviews';
+
+  // Manager delegation card
+  renderDelegationCard();
+}
+
+function renderDelegationCard() {
+  const loc = state.selectedLocation;
+  if (!loc) return;
+
+  const badge = document.getElementById('delegation-badge');
+  const emailEl = document.getElementById('agency-email-display');
+  const btn = document.getElementById('btn-grant-manager');
+
+  const agencyEmail = state.user.agencyManagerEmail || 'vandanatewari83@gmail.com';
+  if (emailEl) emailEl.textContent = agencyEmail;
+
+  const isGranted = loc.managerAccessStatus && loc.managerAccessStatus.granted;
+
+  if (badge) {
+    if (isGranted) {
+      badge.className = 'status-badge active';
+      badge.innerHTML = `🟢 Manager Role Active`;
+    } else {
+      badge.className = 'status-badge pending';
+      badge.innerHTML = `🟡 Manager Role Not Granted`;
+    }
+  }
+
+  if (btn) {
+    if (isGranted) {
+      btn.textContent = 'Re-verify Manager Role';
+      btn.className = 'btn btn-sm btn-google';
+    } else {
+      btn.textContent = 'Grant Agency Manager Access';
+      btn.className = 'btn btn-sm btn-success';
+    }
+  }
+}
+
+async function refreshMetricsAndKeywords() {
+  if (!state.selectedLocation) return;
+  const locId = state.selectedLocation.locationId;
+
+  const callsEl = document.getElementById('kpi-calls-val');
+  const dirEl = document.getElementById('kpi-directions-val');
+  const webEl = document.getElementById('kpi-website-val');
+  const bookEl = document.getElementById('kpi-bookings-val');
+
+  if (callsEl) callsEl.textContent = '...';
+  if (dirEl) dirEl.textContent = '...';
+  if (webEl) webEl.textContent = '...';
+  if (bookEl) bookEl.textContent = '...';
+
+  try {
+    // 1. Fetch Performance
+    const perfRes = await fetch(`/api/gmb/performance?locationId=${locId}&days=${state.selectedDays}`);
+    state.performanceData = await perfRes.json();
+    renderKpiCards();
+    renderChart();
+
+    // 2. Fetch Search Keywords
+    const keyRes = await fetch(`/api/gmb/keywords?locationId=${locId}`);
+    const keyData = await keyRes.json();
+    state.keywordsData = keyData.keywords || [];
+    renderKeywordsTable();
+
+    // 3. Fetch Google Business Posts
+    const postsRes = await fetch(`/api/gmb/posts?locationId=${locId}&accountName=${encodeURIComponent(state.selectedLocation.accountName || '')}`);
+    const postsData = await postsRes.json();
+    state.posts = postsData.posts || [];
+    renderPosts();
+  } catch (err) {
+    console.error('Error fetching metrics:', err);
+  }
+}
+
+function renderKpiCards() {
+  const totals = state.performanceData?.totals;
+  if (!totals) return;
+
+  // Calls
+  document.getElementById('kpi-calls-val').textContent = totals.calls.value.toLocaleString();
+  const callsGrowth = document.getElementById('kpi-calls-growth');
+  callsGrowth.textContent = totals.calls.growth;
+  callsGrowth.className = `kpi-growth ${totals.calls.growth.startsWith('+') ? 'pos' : 'neg'}`;
+
+  // Directions
+  document.getElementById('kpi-directions-val').textContent = totals.directions.value.toLocaleString();
+  const dirGrowth = document.getElementById('kpi-directions-growth');
+  dirGrowth.textContent = totals.directions.growth;
+  dirGrowth.className = `kpi-growth ${totals.directions.growth.startsWith('+') ? 'pos' : 'neg'}`;
+
+  // Website Clicks
+  document.getElementById('kpi-website-val').textContent = totals.websiteClicks.value.toLocaleString();
+  const webGrowth = document.getElementById('kpi-website-growth');
+  webGrowth.textContent = totals.websiteClicks.growth;
+  webGrowth.className = `kpi-growth ${totals.websiteClicks.growth.startsWith('+') ? 'pos' : 'neg'}`;
+
+  // Bookings
+  document.getElementById('kpi-bookings-val').textContent = totals.bookings.value.toLocaleString();
+  const bookGrowth = document.getElementById('kpi-bookings-growth');
+  bookGrowth.textContent = totals.bookings.growth;
+  bookGrowth.className = `kpi-growth ${totals.bookings.growth.startsWith('+') ? 'pos' : 'neg'}`;
+}
+
+// ==========================================
+// Native Responsive SVG Chart Renderer
+// Zero external library requirement - runs 100% reliably
+// ==========================================
+function renderChart() {
+  const container = document.getElementById('performance-chart');
+  if (!container || !state.performanceData?.timeSeries) return;
+
+  const series = state.performanceData.timeSeries;
+  if (series.length === 0) {
+    container.innerHTML = '<p style="text-align:center; padding: 3rem; color: #94a3b8;">No data for period</p>';
+    return;
+  }
+
+  const width = container.clientWidth || 700;
+  const height = 280;
+  const padding = { top: 20, right: 30, bottom: 40, left: 45 };
+  const chartW = width - padding.left - padding.right;
+  const chartH = height - padding.top - padding.bottom;
+
+  // Determine max value based on active filter
+  let maxVal = 0;
+  series.forEach(d => {
+    if (state.activeChartMetric === 'all' || state.activeChartMetric === 'calls') {
+      maxVal = Math.max(maxVal, d.calls);
+    }
+    if (state.activeChartMetric === 'all' || state.activeChartMetric === 'directions') {
+      maxVal = Math.max(maxVal, d.directions);
+    }
+    if (state.activeChartMetric === 'all' || state.activeChartMetric === 'website') {
+      maxVal = Math.max(maxVal, d.websiteClicks);
+    }
+  });
+  maxVal = Math.max(maxVal, 10);
+  // Round up to nice number
+  maxVal = Math.ceil(maxVal * 1.15);
+
+  const getX = idx => padding.left + (idx / (series.length - 1)) * chartW;
+  const getY = val => padding.top + chartH - (val / maxVal) * chartH;
+
+  const makePath = key => {
+    return series.map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(i).toFixed(1)} ${getY(d[key]).toFixed(1)}`).join(' ');
+  };
+
+  const makeArea = key => {
+    const line = makePath(key);
+    const firstX = getX(0).toFixed(1);
+    const lastX = getX(series.length - 1).toFixed(1);
+    const bottomY = (padding.top + chartH).toFixed(1);
+    return `${line} L ${lastX} ${bottomY} L ${firstX} ${bottomY} Z`;
+  };
+
+  // Generate SVG lines
+  let svgContent = `
+    <svg class="chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="grad-calls" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ff5500" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="#ff5500" stop-opacity="0.0"/>
+        </linearGradient>
+        <linearGradient id="grad-directions" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+        </linearGradient>
+        <linearGradient id="grad-website" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.0"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Horizontal Grid Lines -->
+      ${[0, 0.25, 0.5, 0.75, 1].map(frac => {
+        const y = padding.top + chartH * (1 - frac);
+        const val = Math.round(maxVal * frac);
+        return `
+          <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1"/>
+          <text x="${padding.left - 8}" y="${y + 4}" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${val}</text>
+        `;
+      }).join('')}
+
+      <!-- Bottom X Axis Dates (Sample ~6 evenly spaced dates) -->
+      ${series.filter((_, i) => i % Math.ceil(series.length / 6) === 0 || i === series.length - 1).map(d => {
+        const idx = series.indexOf(d);
+        const x = getX(idx);
+        const shortDate = d.date.slice(5); // MM-DD
+        return `
+          <text x="${x}" y="${height - 12}" fill="#94a3b8" font-size="11" font-weight="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${shortDate}</text>
+        `;
+      }).join('')}
+  `;
+
+  // Draw Series Paths
+  if (state.activeChartMetric === 'all' || state.activeChartMetric === 'calls') {
+    svgContent += `
+      <path d="${makeArea('calls')}" fill="url(#grad-calls)"/>
+      <path d="${makePath('calls')}" fill="none" stroke="#ff5500" stroke-width="2.5" stroke-linecap="round"/>
+    `;
+  }
+
+  if (state.activeChartMetric === 'all' || state.activeChartMetric === 'directions') {
+    svgContent += `
+      <path d="${makeArea('directions')}" fill="url(#grad-directions)"/>
+      <path d="${makePath('directions')}" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"/>
+    `;
+  }
+
+  if (state.activeChartMetric === 'all' || state.activeChartMetric === 'website') {
+    svgContent += `
+      <path d="${makeArea('websiteClicks')}" fill="url(#grad-website)"/>
+      <path d="${makePath('websiteClicks')}" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round"/>
+    `;
+  }
+
+  svgContent += `</svg>`;
+  container.innerHTML = svgContent;
+}
+
+// ==========================================
+// Keywords Table Rendering
+// ==========================================
+function renderKeywordsTable() {
+  const tbody = document.getElementById('keywords-tbody');
+  if (!tbody) return;
+
+  const filter = (state.keywordFilter || '').toLowerCase().trim();
+  const filtered = state.keywordsData.filter(item => 
+    !filter || item.keyword.toLowerCase().includes(filter)
+  );
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 2rem; color: #94a3b8;">No search keywords matching "${filter}"</td></tr>`;
+    return;
+  }
+
+  const maxImpressions = Math.max(...state.keywordsData.map(k => k.impressions), 1);
+
+  tbody.innerHTML = filtered.map(item => {
+    const pct = Math.round((item.impressions / maxImpressions) * 100);
+    const typeClass = item.type === 'Discovery' ? 'type-discovery' : (item.type === 'Direct' ? 'type-direct' : 'type-branded');
+
+    return `
+      <tr>
+        <td>
+          <div style="font-weight: 700; color: #ffffff; font-size: 0.94rem;">${escapeHtml(item.keyword)}</div>
+        </td>
+        <td>
+          <span class="keyword-badge ${typeClass}">${item.type}</span>
+        </td>
+        <td>
+          <div style="font-weight: 800; color: #ffaa00; font-size: 0.95rem;">${item.impressions.toLocaleString()}</div>
+          <div class="volume-bar-bg">
+            <div class="volume-bar-fill" style="width: ${pct}%;"></div>
+          </div>
+        </td>
+        <td>
+          <span style="font-weight: 700; color: #10b981; font-size: 0.85rem;">${item.growth || '+12%'}</span>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ==========================================
+// Google Business Profile Posts Rendering
+// ==========================================
+function renderPosts() {
+  const container = document.getElementById('posts-grid');
+  const badge = document.getElementById('posts-count-badge');
+  if (!container) return;
+
+  const posts = state.posts || [];
+  if (badge) {
+    badge.textContent = `${posts.length} Post${posts.length === 1 ? '' : 's'}`;
+  }
+
+  if (posts.length === 0) {
+    container.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 2.5rem 1rem; color: #94a3b8;">
+        <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📝</div>
+        <div style="font-weight: 700; color: #cbd5e1; font-size: 1rem;">No Google Posts Published Yet</div>
+        <div style="font-size: 0.85rem; margin-top: 0.35rem; color: #94a3b8;">Publish updates, special offers, and events on Google Search & Maps to engage local customers.</div>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = posts.map(post => {
+    const dateFormatted = new Date(post.createTime).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+
+    const topicClass = post.topicType === 'OFFER' ? 'badge-offer' : (post.topicType === 'EVENT' ? 'badge-event' : 'badge-standard');
+    const topicLabel = post.topicType === 'OFFER' ? '🏷️ Special Offer' : (post.topicType === 'EVENT' ? '📅 Event' : '📢 What\'s New');
+
+    const imageHtml = post.mediaUrl 
+      ? `<img class="post-media" src="${escapeHtml(post.mediaUrl)}" alt="Post image" onerror="this.style.display='none'">`
+      : `<div class="post-media" style="display:flex;align-items:center;justify-content:center;font-size:2rem;background:rgba(255,255,255,0.04);color:#ffaa00;border-bottom:1px solid rgba(255,255,255,0.08);">📢</div>`;
+
+    const ctaLabel = formatCta(post.actionType);
+    const ctaBtn = post.url 
+      ? `<a href="${escapeHtml(post.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-demo" style="padding: 0.35rem 0.85rem; font-size: 0.82rem; font-weight: 700;">${ctaLabel} ↗</a>`
+      : '';
+
+    const couponHtml = post.couponCode 
+      ? `<div class="post-coupon-box"><span>🎟️ Coupon:</span> <strong>${escapeHtml(post.couponCode)}</strong></div>`
+      : '';
+
+    const statsHtml = (post.searchViews || post.actionsTaken) 
+      ? `<div class="post-stats"><span>👁️ ${post.searchViews || 0} views</span><span>👆 ${post.actionsTaken || 0} clicks</span></div>`
+      : `<span style="font-size: 0.75rem; color: #10b981; font-weight: 600;">● Published on Google</span>`;
+
+    return `
+      <div class="post-card">
+        ${imageHtml}
+        <div class="post-body">
+          <div class="post-top-meta">
+            <span class="post-type-badge ${topicClass}">${topicLabel}</span>
+            <span class="post-date">${dateFormatted}</span>
+          </div>
+          <p class="post-summary">${escapeHtml(post.summary)}</p>
+          ${couponHtml}
+          <div class="post-footer">
+            ${statsHtml}
+            ${ctaBtn}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function formatCta(type) {
+  switch (type) {
+    case 'BOOK': return 'Book Online';
+    case 'ORDER': return 'Order Online';
+    case 'SHOP': return 'Shop Now';
+    case 'SIGN_UP': return 'Sign Up';
+    case 'CALL': return 'Call Now';
+    default: return 'Learn More';
+  }
+}
+
+// ==========================================
+// Event Listeners Setup
+// ==========================================
+function setupEventListeners() {
+  // Location dropdown change
+  const locSelect = document.getElementById('location-select');
+  if (locSelect) {
+    locSelect.addEventListener('change', e => {
+      const target = state.locations.find(l => l.locationId === e.target.value);
+      if (target) {
+        state.selectedLocation = target;
+        renderLocationDetails();
+        refreshMetricsAndKeywords();
+      }
+    });
+  }
+
+  // Days period buttons (7d, 30d, 90d)
+  document.querySelectorAll('[data-period]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      document.querySelectorAll('[data-period]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.selectedDays = parseInt(btn.getAttribute('data-period'), 10);
+      refreshMetricsAndKeywords();
+    });
+  });
+
+  // Chart Metric Filter buttons (All, Calls, Directions, Website)
+  document.querySelectorAll('[data-metric]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      document.querySelectorAll('[data-metric]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.activeChartMetric = btn.getAttribute('data-metric');
+      renderChart();
+    });
+  });
+
+  // Keyword Search input
+  const searchInput = document.getElementById('keyword-search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', e => {
+      state.keywordFilter = e.target.value;
+      renderKeywordsTable();
+    });
+  }
+
+  // Grant / Re-verify Manager Role button
+  const grantBtn = document.getElementById('btn-grant-manager');
+  if (grantBtn) {
+    grantBtn.addEventListener('click', async () => {
+      if (!state.selectedLocation) return;
+      grantBtn.disabled = true;
+      grantBtn.textContent = 'Processing Delegation...';
+
+      try {
+        const res = await fetch('/api/gmb/delegate-manager', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            locationId: state.selectedLocation.locationId,
+            accountName: state.selectedLocation.accountName,
+            agencyEmail: state.user.agencyManagerEmail
+          })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message || 'Manager role successfully assigned to agency!');
+          // Update local state
+          state.selectedLocation.managerAccessStatus = data.delegation;
+          renderDelegationCard();
+        } else {
+          showToast(data.error || 'Failed to grant managerial role', 'error');
+        }
+      } catch (err) {
+        console.error('Delegation error:', err);
+        showToast('Error sending delegation request', 'error');
+      } finally {
+        grantBtn.disabled = false;
+        renderDelegationCard();
+      }
+    });
+  }
+
+  // Logout button
+  const logoutBtn = document.getElementById('btn-logout');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/index.html';
+    });
+  }
+
+  // Legal Terms Modal controls
+  const legalModal = document.getElementById('legal-modal');
+  const openLegalModal = () => { if (legalModal) legalModal.style.display = 'flex'; };
+  const closeLegalModal = () => { if (legalModal) legalModal.style.display = 'none'; };
+
+  document.getElementById('btn-open-legal-terms')?.addEventListener('click', openLegalModal);
+  document.getElementById('legal-modal-close')?.addEventListener('click', closeLegalModal);
+  document.getElementById('legal-modal-ok')?.addEventListener('click', closeLegalModal);
+  legalModal?.addEventListener('click', (e) => {
+    if (e.target === legalModal) closeLegalModal();
+  });
+
+  // Privacy Policy Modal controls
+  const privacyModal = document.getElementById('privacy-modal');
+  const openPrivacyModal = () => { if (privacyModal) privacyModal.style.display = 'flex'; };
+  const closePrivacyModal = () => { if (privacyModal) privacyModal.style.display = 'none'; };
+
+  document.getElementById('btn-open-privacy-policy')?.addEventListener('click', openPrivacyModal);
+  document.getElementById('privacy-modal-close')?.addEventListener('click', closePrivacyModal);
+  document.getElementById('privacy-modal-ok')?.addEventListener('click', closePrivacyModal);
+  privacyModal?.addEventListener('click', (e) => {
+    if (e.target === privacyModal) closePrivacyModal();
+  });
+
+  // Global ESC Key to close modals
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeLegalModal();
+      closePrivacyModal();
+    }
+  });
+
+  // Window resize re-renders chart
+  window.addEventListener('resize', () => {
+    renderChart();
+  });
+}
+
+// Auto-run when DOM is ready
+document.addEventListener('DOMContentLoaded', initDashboard);

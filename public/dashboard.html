@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="theme-color" content="#080c15">
+  <meta name="color-scheme" content="dark">
+  <title>Apna Business AI - Performance & Manager Dashboard</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff6600'><path d='M12 2L2 19h20L12 2zm0 3.5L18.5 17H5.5L12 5.5zM11 10v4h2v-4h-2zm0 5v2h2v-2h-2z'/></svg>">
+</head>
+<body class="dashboard-layout">
+
+  <!-- Navigation Bar -->
+  <nav class="dashboard-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="/" class="brand-logo">
+          <div class="brand-icon">A</div>
+          <span>Apna Business AI</span>
+        </a>
+
+        <!-- Location Dropdown Switcher -->
+        <div class="location-selector-wrap">
+          <span style="font-size: 1rem;">📍</span>
+          <select id="location-select" class="location-select">
+            <option value="">Loading locations...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="nav-right">
+        <!-- User Badge -->
+        <div class="user-badge">
+          <img id="user-avatar" class="user-avatar" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394a3b8'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" alt="avatar">
+          <span id="user-name" class="user-name">Loading User...</span>
+          <span id="user-demo-pill" class="pill-badge" style="margin: 0; padding: 0.2rem 0.6rem; font-size: 0.74rem; font-weight: 700; background: rgba(99, 102, 241, 0.2); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.4);">Demo Sandbox</span>
+        </div>
+
+        <!-- Logout Button -->
+        <button id="btn-logout" class="btn btn-sm" style="background: transparent; border: 1px solid var(--border); color: var(--text-muted);">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <main class="dashboard-container">
+
+    <!-- Dashboard Hero Header -->
+    <div class="dash-hero-header">
+      <div class="dash-hero-left">
+        <div class="pill-badge hero-pill" style="margin-bottom: 0.65rem;">
+          🚀 Powered by Official Google Business Profile APIs
+        </div>
+        <h1 class="dash-hero-title">
+          Google Business Profile <span class="dash-highlight">Growth &amp; Performance</span>
+        </h1>
+        <p class="dash-hero-subtitle">
+          Real-time tracking of customer calls, direction requests, search queries, and AI-powered GMB posts on autopilot.
+        </p>
+      </div>
+
+      <div class="dash-hero-badges">
+        <div class="dash-sync-badge">
+          <span class="sync-pulse"></span>
+          <span>Google Sync: Active</span>
+        </div>
+        <div class="dash-region-badge">
+          <span>🇮🇳 India Local SEO</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manager Access Delegation Banner -->
+    <div class="delegation-card">
+      <div class="delegation-left">
+        <div class="shield-icon">🛡️</div>
+        <div>
+          <div class="delegation-title">
+            <span>Agency Managerial Access</span>
+            <span id="delegation-badge" class="status-badge pending">🟡 Checking Status...</span>
+          </div>
+          <p class="delegation-desc">
+            Agency Designated Manager: <strong id="agency-email-display">vandanatewari83@gmail.com</strong>.<br>
+            Granting managerial role gives your agency partner official permissions to optimize your profile, publish posts, and track insights while you retain full primary ownership.
+          </p>
+        </div>
+      </div>
+
+      <div class="delegation-right">
+        <button id="btn-grant-manager" class="btn btn-sm btn-success">
+          Grant Agency Manager Access
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Summary Grid -->
+    <div class="kpi-grid" id="kpi-section">
+      <!-- Phone Calls -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Phone Calls</span>
+          <div class="kpi-icon-box icon-calls"><span class="kpi-icon">📞</span></div>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpi-calls-val" class="kpi-value">0</span>
+          <span id="kpi-calls-growth" class="kpi-growth pos">+0%</span>
+        </div>
+        <div class="kpi-footer">Call button clicks from Search &amp; Maps</div>
+      </div>
+
+      <!-- Direction Requests -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Direction Requests</span>
+          <div class="kpi-icon-box icon-directions"><span class="kpi-icon">🗺️</span></div>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpi-directions-val" class="kpi-value">0</span>
+          <span id="kpi-directions-growth" class="kpi-growth pos">+0%</span>
+        </div>
+        <div class="kpi-footer">Driving &amp; walking route queries</div>
+      </div>
+
+      <!-- Website Clicks -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Website Visits</span>
+          <div class="kpi-icon-box icon-website"><span class="kpi-icon">🌐</span></div>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpi-website-val" class="kpi-value">0</span>
+          <span id="kpi-website-growth" class="kpi-growth pos">+0%</span>
+        </div>
+        <div class="kpi-footer">Direct clicks to your official website</div>
+      </div>
+
+      <!-- Bookings / Actions -->
+      <div class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-label">Bookings &amp; Appointments</span>
+          <div class="kpi-icon-box icon-bookings"><span class="kpi-icon">📅</span></div>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpi-bookings-val" class="kpi-value">0</span>
+          <span id="kpi-bookings-growth" class="kpi-growth pos">+0%</span>
+        </div>
+        <div class="kpi-footer">Appointments booked from GMB profile</div>
+      </div>
+    </div>
+
+    <!-- Time Series Performance Chart -->
+    <div class="content-box" style="margin-bottom: 2rem;">
+      <div class="box-header">
+        <div class="box-title">
+          <span>📈</span> Performance Trends Over Time
+        </div>
+        <div class="box-controls">
+          <!-- Metric Filter -->
+          <div class="filter-btn-group">
+            <button class="filter-btn active" data-metric="all">All Metrics</button>
+            <button class="filter-btn" data-metric="calls">Calls</button>
+            <button class="filter-btn" data-metric="directions">Directions</button>
+            <button class="filter-btn" data-metric="website">Website</button>
+          </div>
+
+          <!-- Date Range Selector -->
+          <div class="filter-btn-group">
+            <button class="filter-btn" data-period="7">7 Days</button>
+            <button class="filter-btn active" data-period="30">30 Days</button>
+            <button class="filter-btn" data-period="90">90 Days</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="box-body">
+        <div id="performance-chart" class="chart-container">
+          <!-- Dynamic SVG Chart rendered here -->
+        </div>
+
+        <div class="chart-legend">
+          <div class="legend-item">
+            <span class="legend-color" style="background-color: #ff5500;"></span>
+            <span>Phone Calls</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color" style="background-color: #10b981;"></span>
+            <span>Direction Requests</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-color" style="background-color: #8b5cf6;"></span>
+            <span>Website Visits</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Split Section: Search Keywords & Business Profile Meta -->
+    <div class="dashboard-grid">
+      <!-- Search Keywords Box -->
+      <div class="content-box">
+        <div class="box-header">
+          <div class="box-title">
+            <span>🔍</span> Top Search Keywords &amp; Queries
+          </div>
+          <div class="box-controls">
+            <input 
+              type="text" 
+              id="keyword-search-input" 
+              placeholder="Filter keywords..." 
+              class="keyword-search-input"
+            >
+          </div>
+        </div>
+
+        <div class="keywords-table-wrap">
+          <table class="keywords-table">
+            <thead>
+              <tr>
+                <th>Customer Search Query</th>
+                <th>Query Type</th>
+                <th>Total Impressions</th>
+                <th>Growth</th>
+              </tr>
+            </thead>
+            <tbody id="keywords-tbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Business Profile Details Box -->
+      <div class="content-box">
+        <div class="box-header">
+          <div class="box-title">
+            <span>🏢</span> Business Location Profile
+          </div>
+        </div>
+
+        <div class="box-body">
+          <!-- Location Map Visual Preview Banner -->
+          <div class="location-banner-preview" style="margin-bottom: 1.35rem; border-radius: var(--radius-md); overflow: hidden; border: 1px solid rgba(255, 102, 0, 0.35); position: relative; box-shadow: 0 8px 24px rgba(0,0,0,0.45);">
+            <img src="/images/hero-maps-growth.jpg" alt="Google Maps Storefront Preview" style="width: 100%; height: 135px; object-fit: cover; display: block;">
+            <div style="position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(8, 12, 21, 0.95) 100%);"></div>
+            <div style="position: absolute; bottom: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; z-index: 2;">
+              <span style="font-size: 0.78rem; font-weight: 700; color: #ffaa00; background: rgba(11, 16, 26, 0.88); border: 1px solid rgba(255, 102, 0, 0.4); padding: 2px 8px; border-radius: 9999px; backdrop-filter: blur(6px);">
+                📍 Google Maps Rank #1
+              </span>
+              <span style="font-size: 0.74rem; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 8px; border-radius: 9999px;">
+                ✓ Verified GMB
+              </span>
+            </div>
+          </div>
+
+          <div class="location-meta-list">
+            <div class="meta-item">
+              <div class="meta-icon-box"><span class="meta-icon">🏷️</span></div>
+              <div class="meta-content">
+                <span class="meta-label">Business Title</span>
+                <span id="meta-title" class="meta-val">--</span>
+              </div>
+            </div>
+
+            <div class="meta-item">
+              <div class="meta-icon-box"><span class="meta-icon">📂</span></div>
+              <div class="meta-content">
+                <span class="meta-label">Primary Category</span>
+                <span id="meta-category" class="meta-val">--</span>
+              </div>
+            </div>
+
+            <div class="meta-item">
+              <div class="meta-icon-box"><span class="meta-icon">📍</span></div>
+              <div class="meta-content">
+                <span class="meta-label">Storefront Address</span>
+                <span id="meta-address" class="meta-val">--</span>
+              </div>
+            </div>
+
+            <div class="meta-item">
+              <div class="meta-icon-box"><span class="meta-icon">📞</span></div>
+              <div class="meta-content">
+                <span class="meta-label">Primary Contact</span>
+                <span id="meta-phone" class="meta-val">--</span>
+              </div>
+            </div>
+
+            <div class="meta-item">
+              <div class="meta-icon-box"><span class="meta-icon">✅</span></div>
+              <div class="meta-content">
+                <span class="meta-label">Google Verification</span>
+                <span id="meta-status" class="meta-val" style="color: #10b981;">VERIFIED</span>
+              </div>
+            </div>
+
+            <div class="meta-item">
+              <div class="meta-icon-box"><span class="meta-icon">⭐</span></div>
+              <div class="meta-content">
+                <span class="meta-label">Google Reviews &amp; Rating</span>
+                <span id="meta-rating" class="meta-val">--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Google Business Profile Posts & Updates Section -->
+    <div class="content-box" style="margin-bottom: 2.5rem;">
+      <div class="box-header">
+        <div class="box-title">
+          <span>📢</span> Google Business Posts & Updates
+        </div>
+        <div class="box-controls">
+          <span id="posts-count-badge" class="pill-badge" style="margin-bottom: 0; padding: 0.2rem 0.6rem; font-size: 0.75rem;">
+            Loading posts...
+          </span>
+        </div>
+      </div>
+
+      <div class="box-body">
+        <div id="posts-grid" class="posts-grid">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer Section: Easily Identifiable & High Contrast -->
+  <footer class="app-footer" id="footer" style="margin-top: 4rem;">
+    <!-- Glow top boundary bar -->
+    <div class="footer-glow-bar"></div>
+
+    <div class="footer-container">
+      <div class="footer-grid">
+        <!-- Col 1: Brand & Identity -->
+        <div class="footer-col brand-col">
+          <a href="/" class="brand-logo footer-brand">
+            <div class="brand-icon">A</div>
+            <span>Apna Business AI</span>
+          </a>
+          <p class="footer-tagline">
+            India's Own AI-powered local business growth engine. Transforming local Google searches into loyal, paying customers on autopilot.
+          </p>
+          <div class="footer-badges">
+            <span class="footer-badge">🚀 Powered by Official Google Business Profile APIs</span>
+            <span class="footer-badge">🇮🇳 Specially Designed for Indian Business Owners</span>
+            <span class="footer-badge">🔒 100% Safe Managerial Access</span>
+          </div>
+        </div>
+
+        <!-- Col 2: Quick Links & Actions -->
+        <div class="footer-col">
+          <h4 class="footer-heading">Dashboard Quick Actions</h4>
+          <ul class="footer-links-list">
+            <li><a href="#kpi-section" class="footer-link">Live Performance KPIs</a></li>
+            <li><a href="#performance-chart" class="footer-link">Growth Charts & Analytics</a></li>
+            <li><a href="#keywords-tbody" class="footer-link">Search Queries & Keywords</a></li>
+            <li><a href="#posts-grid" class="footer-link">Google Business Posts Feed</a></li>
+            <li><a href="/index.html#pricing-section" class="footer-link">Upgrade to Premium (₹1,600/mo)</a></li>
+            <li><a href="/index.html#faq-section" class="footer-link">Frequently Asked Questions</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Direct Contact & WhatsApp Support -->
+        <div class="footer-col contact-col">
+          <h4 class="footer-heading">Need Help? Contact Us</h4>
+          <div class="footer-contact-cards">
+            <!-- WhatsApp Support -->
+            <a href="https://wa.me/916389084862?text=Hello%20Apna%20Business%20AI%20Team%2C%20I%20need%20help%20with%20my%20dashboard%20and%20GMB%20profile" target="_blank" rel="noopener noreferrer" class="contact-action-btn btn-whatsapp" id="footer-whatsapp-btn">
+              <span class="contact-action-icon">💬</span>
+              <div class="contact-action-text">
+                <span class="contact-action-label">WhatsApp Support Number</span>
+                <span class="contact-action-value">+91-6389084862</span>
+              </div>
+              <span class="contact-action-arrow">↗</span>
+            </a>
+
+            <!-- Phone Call Support -->
+            <a href="tel:+916389084862" class="contact-action-btn btn-phone" id="footer-phone-btn">
+              <span class="contact-action-icon">📞</span>
+              <div class="contact-action-text">
+                <span class="contact-action-label">Direct Phone Number</span>
+                <span class="contact-action-value">+91-6389084862</span>
+              </div>
+              <span class="contact-action-arrow">↗</span>
+            </a>
+
+            <div class="footer-hours">
+              <span class="hours-dot"></span>
+              <span>Mon – Sat: 9:00 AM – 8:00 PM IST</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Col 4: Registered Address & Legal -->
+        <div class="footer-col address-col">
+          <h4 class="footer-heading">Office & Legal</h4>
+          
+          <div class="footer-address-box">
+            <div class="address-icon">📍</div>
+            <div class="address-details">
+              <strong class="address-title">Registered Office Address:</strong>
+              <p class="address-text">
+                Susuhant Golf City Lucknow , Uttar Pradesh 226030
+              </p>
+              <span class="address-note">Lucknow, Uttar Pradesh, India</span>
+            </div>
+          </div>
+
+          <div class="footer-legal-links">
+            <a href="/index.html#faq-section" class="legal-link" id="footer-link-faq">❓ FAQ Section</a>
+            <button type="button" class="legal-btn-link" id="btn-open-legal-terms">📄 Legal Terms</button>
+            <button type="button" class="legal-btn-link" id="btn-open-privacy-policy">🛡️ Privacy Policy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Bottom Bar -->
+      <div class="footer-bottom-bar">
+        <div class="bottom-copy">
+          &copy; 2026 <strong>Apna Business AI</strong>. All rights reserved. Specially Designed for Indian Business Owners.
+        </div>
+        <div class="bottom-trust">
+          <span>🛡️ 256-Bit SSL Protection</span>
+          <span class="trust-sep">•</span>
+          <span>🚀 Official Google Business Profile APIs</span>
+          <span class="trust-sep">•</span>
+          <span>⚡ Zero Password Storage</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Legal Terms Modal -->
+  <div id="legal-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card legal-modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>📄</span> Legal Terms & Service Agreement
+        </div>
+        <button id="legal-modal-close" class="modal-close-btn">&times;</button>
+      </div>
+
+      <div class="legal-modal-body">
+        <h3>1. Acceptance of Terms</h3>
+        <p>
+          Welcome to <strong>Apna Business AI</strong> ("the Platform"), operated from Susuhant Golf City Lucknow , Uttar Pradesh 226030. By signing in, accessing our dashboard, or engaging our Google Business Profile and social media services, you agree to be bound by these Legal Terms.
+        </p>
+
+        <h3>2. Service Scope & Features</h3>
+        <p>
+          Apna Business AI provides automated local marketing services for Indian businesses, including:
+        </p>
+        <ul>
+          <li><strong>AI-Powered Automatic GMB Posts:</strong> Weekly/bi-weekly updates with photos and local long-tail keywords.</li>
+          <li><strong>Complete Profile Optimization:</strong> Categories, services, rich metadata, and local search signal alignment.</li>
+          <li><strong>Social Media Syndication:</strong> Custom CTA photos, captions, and hashtag research for Facebook & Instagram (Premium Package).</li>
+          <li><strong>Review Management:</strong> SEO-powered automated draft replies for customer Google reviews.</li>
+          <li><strong>Performance & Rank Tracking:</strong> Tracking customer phone calls, direction requests, website clicks, and ranking queries.</li>
+        </ul>
+
+        <h3>3. Google Account & 100% Retained Ownership Guarantee</h3>
+        <p>
+          The Platform operates strictly through official Google Business Profile APIs. When you grant access, you delegate a <strong>Managerial Role</strong> to our operational account (<code>vandanatewari83@gmail.com</code>). 
+        </p>
+        <p>
+          <strong>Ownership Guarantee:</strong> You remain the sole, permanent <strong>Primary Owner</strong> of your Google Business Profile listing. Managerial delegation does not transfer ownership, cannot remove you as the owner, and cannot transfer or delete your listing. You retain the absolute right to revoke or edit managerial permissions at any time directly through your Google Account Security Dashboard.
+        </p>
+
+        <h3>4. Subscription Packages & Payment Terms</h3>
+        <p>
+          We provide transparent pricing specially designed for Indian business owners:
+        </p>
+        <ul>
+          <li><strong>Starter Package:</strong> ₹2,400 for 3 Months (effective ₹800/month) for complete Google Business Profile growth.</li>
+          <li><strong>Premium Package:</strong> ₹4,800 for 3 Months (effective ₹1,600/month) for GMB plus full social media automation.</li>
+        </ul>
+        <p>
+          All packages are prepaid for each 3-month cycle. There are zero hidden setup fees, zero exit penalties, and zero unauthorized auto-debits without explicit customer confirmation.
+        </p>
+
+        <h3>5. Limitation of Liability & Fair Usage</h3>
+        <p>
+          While Apna Business AI applies industry-best local SEO practices to maximize visibility and call volumes, Google’s search algorithms remain dynamic. You agree that results may vary depending on local competition, existing review ratings, and geographic search intent.
+        </p>
+
+        <h3>6. Support & Contact Information</h3>
+        <p>
+          For any legal or service inquiries, our support team is available via Phone and WhatsApp:
+        </p>
+        <p>
+          <strong>Phone & WhatsApp Support:</strong> +91-6389084862<br>
+          <strong>Official Address:</strong> Susuhant Golf City Lucknow , Uttar Pradesh 226030<br>
+          <strong>Email:</strong> vandanatewari83@gmail.com
+        </p>
+      </div>
+
+      <div style="padding: 1rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: flex-end; background: rgba(0, 0, 0, 0.2);">
+        <button id="legal-modal-ok" class="btn btn-sm btn-demo" style="min-width: 120px;">
+          I Understand & Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy Policy Modal -->
+  <div id="privacy-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card legal-modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>🛡️</span> Privacy Policy & Google User Data Protection
+        </div>
+        <button id="privacy-modal-close" class="modal-close-btn">&times;</button>
+      </div>
+
+      <div class="legal-modal-body">
+        <h3>1. Commitment to Privacy</h3>
+        <p>
+          At <strong>Apna Business AI</strong>, we deeply respect your privacy and business confidentiality. This Privacy Policy discloses our data collection, processing, and protection practices in compliance with applicable Indian data protection laws and the Google API Services User Data Policy.
+        </p>
+
+        <h3>2. Information We Access & Process</h3>
+        <p>
+          When you connect your Google Account with Apna Business AI, we access only the data necessary to provide our growth services:
+        </p>
+        <ul>
+          <li><strong>Google User Identity:</strong> Your email address, profile name, and account identifier.</li>
+          <li><strong>Google Business Profile Data:</strong> Location IDs, business name, address, phone number, operating hours, and customer reviews.</li>
+          <li><strong>Performance Insights:</strong> Aggregated metric counts including phone calls, direction requests, website clicks, and search keyword queries.</li>
+        </ul>
+
+        <h3>3. Google API Services User Data Policy Compliance</h3>
+        <p>
+          Apna Business AI strictly complies with the <strong>Google API Services User Data Policy</strong>, including the Limited Use requirements:
+        </p>
+        <ul>
+          <li>We use Google data strictly to provide or improve user-facing features that are prominent in the user interface (publishing posts, updating photos, replying to reviews, showing call tracking).</li>
+          <li>We <strong>DO NOT</strong> transfer or sell Google user data to third parties, data brokers, or advertising networks under any circumstances.</li>
+          <li>We <strong>DO NOT</strong> use Google user data for serving advertisements, retargeting campaigns, or credit scoring.</li>
+          <li>No humans read your private account data, except where required for security debugging with your explicit consent or to comply with law.</li>
+        </ul>
+
+        <h3>4. Security & Storage Safeguards</h3>
+        <p>
+          All API interactions between our servers and Google are encrypted in transit using 256-bit TLS 1.3 encryption. We never access, prompt for, or store your Google account password. Access tokens are stored in secure, encrypted credential storage with strict access controls.
+        </p>
+
+        <h3>5. User Data Deletion & Access Revocation</h3>
+        <p>
+          You retain complete control over your data. You may revoke Apna Business AI’s access to your Google account at any time via <a href="https://myaccount.google.com/permissions" target="_blank" style="color: #ffaa00; text-decoration: underline;">Google Security Permissions</a>. Upon revocation, all active session tokens are immediately rendered invalid.
+        </p>
+
+        <h3>6. Privacy Officer & Grievance Contact</h3>
+        <p>
+          If you have questions, concerns, or requests regarding this Privacy Policy, please contact our designated Grievance Officer:
+        </p>
+        <p>
+          <strong>Privacy Team:</strong> Apna Business AI<br>
+          <strong>Phone & WhatsApp Support:</strong> +91-6389084862<br>
+          <strong>Address:</strong> Susuhant Golf City Lucknow , Uttar Pradesh 226030<br>
+          <strong>Email:</strong> vandanatewari83@gmail.com
+        </p>
+      </div>
+
+      <div style="padding: 1rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: flex-end; background: rgba(0, 0, 0, 0.2);">
+        <button id="privacy-modal-ok" class="btn btn-sm btn-demo" style="min-width: 120px;">
+          I Understand & Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

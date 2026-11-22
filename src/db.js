@@ -1,0 +1,96 @@
+const fs = require('fs');
+const path = require('path');
+
+const DB_PATH = path.resolve(__dirname, '..', 'data', 'db.json');
+
+// Ensure database file exists
+function initDb() {
+  const dir = path.dirname(DB_PATH);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  if (!fs.existsSync(DB_PATH)) {
+    const initialData = {
+      users: {},
+      sessions: {},
+      delegations: {}
+    };
+    fs.writeFileSync(DB_PATH, JSON.stringify(initialData, null, 2), 'utf8');
+  }
+}
+
+function readDb() {
+  initDb();
+  try {
+    const raw = fs.readFileSync(DB_PATH, 'utf8');
+    return JSON.parse(raw);
+  } catch (err) {
+    console.error('Error reading DB, reinitializing:', err);
+    return { users: {}, sessions: {}, delegations: {} };
+  }
+}
+
+function writeDb(data) {
+  try {
+    fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Error writing DB:', err);
+  }
+}
+
+module.exports = {
+  getUser(userId) {
+    const db = readDb();
+    return db.users[userId] || null;
+  },
+
+  saveUser(userId, userData) {
+    const db = readDb();
+    db.users[userId] = {
+      ...db.users[userId],
+      ...userData,
+      updatedAt: new Date().toISOString()
+    };
+    writeDb(db);
+    return db.users[userId];
+  },
+
+  createSession(sessionId, userId) {
+    const db = readDb();
+    db.sessions[sessionId] = {
+      userId,
+      createdAt: new Date().toISOString()
+    };
+    writeDb(db);
+    return db.sessions[sessionId];
+  },
+
+  getSession(sessionId) {
+    const db = readDb();
+    return db.sessions[sessionId] || null;
+  },
+
+  deleteSession(sessionId) {
+    const db = readDb();
+    if (db.sessions[sessionId]) {
+      delete db.sessions[sessionId];
+      writeDb(db);
+    }
+  },
+
+  saveDelegation(locationId, delegationData) {
+    const db = readDb();
+    db.delegations[locationId] = {
+      ...db.delegations[locationId],
+      ...delegationData,
+      updatedAt: new Date().toISOString()
+    };
+    writeDb(db);
+    return db.delegations[locationId];
+  },
+
+  getDelegation(locationId) {
+    const db = readDb();
+    return db.delegations[locationId] || null;
+  }
+};

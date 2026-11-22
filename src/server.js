@@ -1,0 +1,587 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const config = require('./config');
+const db = require('./db');
+const googleAuth = require('./googleAuth');
+const gmbApi = require('./gmbApi');
+const mockData = require('./mockData');
+
+const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon'
+};
+
+/**
+ * Cookie Parser helper
+ */
+function parseCookies(req) {
+  const list = {};
+  const cookieHeader = req.headers.cookie;
+  if (!cookieHeader) return list;
+
+  cookieHeader.split(';').forEach(cookie => {
+    const parts = cookie.split('=');
+    const name = parts.shift().trim();
+    const val = decodeURIComponent(parts.join('='));
+    list[name] = val;
+  });
+  return list;
+}
+
+/**
+ * Body parser helper
+ */
+function parseBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk.toString();
+      if (body.length > 1e6) {
+        req.socket.destroy();
+        reject(new Error('Payload too large'));
+      }
+    });
+    req.on('end', () => {
+      if (!body) return resolve({});
+      try {
+        resolve(JSON.parse(body));
+      } catch (err) {
+        resolve({});
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+/**
+ * Send JSON Response
+ */
+function sendJson(res, statusCode, data, headers = {}) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+    ...headers
+  });
+  res.end(JSON.stringify(data));
+}
+
+/**
+ * Authenticate session from cookies
+ */
+function getAuthUser(req) {
+  const cookies = parseCookies(req);
+  const sessionId = cookies.gmb_session;
+  if (!sessionId) return null;
+
+  const session = db.getSession(sessionId);
+  if (!session) return null;
+
+  return db.getUser(session.userId);
+}
+
+/**
+ * Main HTTP Request Handler
+ */
+const server = http.createServer(async (req, res) => {
+  const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = parsedUrl.pathname;
+  const method = req.method;
+
+  // Handle CORS Preflight
+  if (method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+    });
+    return res.end();
+  }
+
+  try {
+    // ==========================================
+    // API ROUTES
+    // ==========================================
+
+    // 1. Health & Config Status
+    if (pathname === '/api/status' && method === 'GET') {
+      return sendJson(res, 200, {
+        status: 'online',
+        googleConfigured: Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET),
+        clientIdPreview: config.GOOGLE_CLIENT_ID ? `${config.GOOGLE_CLIENT_ID.slice(0, 12)}...` : null,
+        demoModeAvailable: config.ENABLE_DEMO_MODE,
+        agencyManagerEmail: config.AGENCY_MANAGER_EMAIL,
+        baseUrl: config.BASE_URL
+      });
+    }
+
+    // 1b. Update Config Credentials
+    if (pathname === '/api/config/save' && method === 'POST') {
+      const body = await parseBody(req);
+      const { clientId, clientSecret, agencyEmail } = body;
+
+      if (!clientId || !clientSecret) {
+        return sendJson(res, 400, { error: 'Client ID and Client Secret are required' });
+      }
+
+      config.GOOGLE_CLIENT_ID = clientId.trim();
+      config.GOOGLE_CLIENT_SECRET = clientSecret.trim();
+      if (agencyEmail) config.AGENCY_MANAGER_EMAIL = agencyEmail.trim();
+
+      // Persist to .env file
+      const envPath = path.resolve(__dirname, '..', '.env');
+      const envContent = `PORT=${config.PORT}\n` +
+        `BASE_URL=${config.BASE_URL}\n` +
+        `GOOGLE_CLIENT_ID=${config.GOOGLE_CLIENT_ID}\n` +
+        `GOOGLE_CLIENT_SECRET=${config.GOOGLE_CLIENT_SECRET}\n` +
+        `AGENCY_MANAGER_EMAIL=${config.AGENCY_MANAGER_EMAIL}\n` +
+        `AGENCY_ACCOUNT_ID=${config.AGENCY_ACCOUNT_ID || ''}\n` +
+        `SESSION_SECRET=${config.SESSION_SECRET}\n` +
+        `ENABLE_DEMO_MODE=${config.ENABLE_DEMO_MODE}\n`;
+
+      fs.writeFileSync(envPath, envContent, 'utf8');
+
+      return sendJson(res, 200, {
+        success: true,
+        message: 'Credentials saved successfully!',
+        googleConfigured: true
+      });
+    }
+
+    // 2. Google OAuth: Get Authorization URL
+    if (pathname === '/api/auth/google/url' && method === 'GET') {
+      if (!config.GOOGLE_CLIENT_ID) {
+        return sendJson(res, 400, {
+          error: 'GOOGLE_CLIENT_ID not configured in .env. Use Demo Mode or configure credentials.'
+        });
+      }
+      const state = crypto.randomBytes(16).toString('hex');
+      const authUrl = googleAuth.getAuthUrl(state);
+      return sendJson(res, 200, { url: authUrl });
+    }
+
+    // 3. Google OAuth: Callback Route
+    if (pathname === '/api/auth/google/callback' && method === 'GET') {
+      const code = parsedUrl.searchParams.get('code');
+      const error = parsedUrl.searchParams.get('error');
+
+      if (error) {
+        res.writeHead(302, { Location: `/?error=${encodeURIComponent(error)}` });
+        return res.end();
+      }
+
+      if (!code) {
+        res.writeHead(302, { Location: '/?error=missing_code' });
+        return res.end();
+      }
+
+      // Exchange code for tokens
+      const tokenData = await googleAuth.exchangeCodeForTokens(code);
+      const userInfo = await googleAuth.getUserInfo(tokenData.accessToken);
+
+      // Save user & tokens in local DB
+      const userId = `google_${userInfo.sub}`;
+      const user = db.saveUser(userId, {
+        id: userId,
+        email: userInfo.email,
+        name: userInfo.name,
+        picture: userInfo.picture,
+        isDemo: false,
+        tokens: {
+          accessToken: tokenData.accessToken,
+          refreshToken: tokenData.refreshToken,
+          expiresAt: Date.now() + (tokenData.expiresIn * 1000),
+          scope: tokenData.scope
+        }
+      });
+
+      // Create session
+      const sessionId = crypto.randomUUID();
+      db.createSession(sessionId, user.id);
+
+      // Redirect to dashboard with session cookie
+      res.writeHead(302, {
+        'Set-Cookie': `gmb_session=${sessionId}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`,
+        Location: '/dashboard.html'
+      });
+      return res.end();
+    }
+
+    // 4. Instant Demo Login (Zero credentials needed)
+    if (pathname === '/api/auth/demo-login' && method === 'POST') {
+      const demoUserId = 'demo_user_apex_health';
+      const user = db.saveUser(demoUserId, {
+        id: demoUserId,
+        email: 'dr.robert.miller@smilecraftdental.com',
+        name: 'Dr. Robert Miller (Demo Owner)',
+        picture: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
+        isDemo: true,
+        tokens: {
+          accessToken: 'demo_mock_token_123',
+          refreshToken: 'demo_refresh_token_123',
+          expiresAt: Date.now() + 86400000
+        }
+      });
+
+      const sessionId = crypto.randomUUID();
+      db.createSession(sessionId, user.id);
+
+      return sendJson(res, 200, {
+        success: true,
+        user
+      }, {
+        'Set-Cookie': `gmb_session=${sessionId}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000`
+      });
+    }
+
+    // 5. Logout
+    if (pathname === '/api/auth/logout' && method === 'POST') {
+      const cookies = parseCookies(req);
+      if (cookies.gmb_session) {
+        db.deleteSession(cookies.gmb_session);
+      }
+      return sendJson(res, 200, { success: true }, {
+        'Set-Cookie': 'gmb_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
+      });
+    }
+
+    // 6. Current User Profile
+    if (pathname === '/api/user/me' && method === 'GET') {
+      const user = getAuthUser(req);
+      if (!user) {
+        return sendJson(res, 401, { error: 'Not authenticated' });
+      }
+      return sendJson(res, 200, {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        picture: user.picture,
+        isDemo: Boolean(user.isDemo),
+        agencyManagerEmail: config.AGENCY_MANAGER_EMAIL
+      });
+    }
+
+    // 7. GMB Locations Listing
+    if (pathname === '/api/gmb/locations' && method === 'GET') {
+      const user = getAuthUser(req);
+      if (!user) {
+        return sendJson(res, 401, { error: 'Not authenticated' });
+      }
+
+      if (user.isDemo) {
+        // Return demo businesses with delegation status from DB
+        const locations = mockData.MOCK_BUSINESSES.map(loc => {
+          const deleg = db.getDelegation(loc.locationId);
+          return {
+            ...loc,
+            managerAccessStatus: deleg || loc.managerAccessStatus
+          };
+        });
+        return sendJson(res, 200, { locations });
+      }
+
+      // Live Google Business Profile API call
+      try {
+        let accessToken = user.tokens.accessToken;
+        // Check token expiration & refresh if needed
+        if (Date.now() > user.tokens.expiresAt && user.tokens.refreshToken) {
+          const refreshed = await googleAuth.refreshAccessToken(user.tokens.refreshToken);
+          accessToken = refreshed.accessToken;
+          user.tokens.accessToken = refreshed.accessToken;
+          user.tokens.expiresAt = Date.now() + (refreshed.expiresIn * 1000);
+          db.saveUser(user.id, user);
+        }
+
+        const accounts = await gmbApi.fetchAccounts(accessToken);
+        if (!accounts || accounts.length === 0) {
+          return sendJson(res, 200, { locations: [], message: 'No Google Business accounts found' });
+        }
+
+        const allLocations = [];
+        for (const acc of accounts) {
+          const locs = await gmbApi.fetchLocations(accessToken, acc.name);
+          for (const l of locs) {
+            let deleg = db.getDelegation(l.locationId);
+            if (!deleg || !deleg.granted) {
+              // Check live admins from Google
+              try {
+                const admins = await gmbApi.listAdmins(accessToken, l.locationId);
+                const isAgencyAdmin = admins.some(a => 
+                  a.admin?.toLowerCase() === config.AGENCY_MANAGER_EMAIL.toLowerCase() ||
+                  a.name?.toLowerCase().includes(encodeURIComponent(config.AGENCY_MANAGER_EMAIL.toLowerCase()))
+                );
+                if (isAgencyAdmin) {
+                  deleg = db.saveDelegation(l.locationId, {
+                    granted: true,
+                    role: 'MANAGER',
+                    managerEmail: config.AGENCY_MANAGER_EMAIL,
+                    grantedAt: new Date().toISOString()
+                  });
+                }
+              } catch (e) {
+                // Ignore admin check errors
+              }
+            }
+
+            allLocations.push({
+              ...l,
+              managerAccessStatus: deleg || {
+                granted: false,
+                role: 'NONE',
+                managerEmail: '',
+                grantedAt: null
+              }
+            });
+          }
+        }
+
+        return sendJson(res, 200, { locations: allLocations });
+      } catch (err) {
+        console.error('Error fetching live locations:', err);
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    // 8. GMB Performance Metrics Time-Series (Calls, Directions, Website Clicks, Bookings)
+    if (pathname === '/api/gmb/performance' && method === 'GET') {
+      const user = getAuthUser(req);
+      if (!user) {
+        return sendJson(res, 401, { error: 'Not authenticated' });
+      }
+
+      const locationId = parsedUrl.searchParams.get('locationId') || 'loc_982741982';
+      const days = parseInt(parsedUrl.searchParams.get('days') || '30', 10);
+
+      if (user.isDemo) {
+        const perf = mockData.generateDailyTimeSeries(locationId, days);
+        return sendJson(res, 200, perf);
+      }
+
+      // Live API call
+      try {
+        let accessToken = user.tokens.accessToken;
+        if (Date.now() > user.tokens.expiresAt && user.tokens.refreshToken) {
+          const refreshed = await googleAuth.refreshAccessToken(user.tokens.refreshToken);
+          accessToken = refreshed.accessToken;
+          user.tokens.accessToken = refreshed.accessToken;
+          user.tokens.expiresAt = Date.now() + (refreshed.expiresIn * 1000);
+          db.saveUser(user.id, user);
+        }
+
+        const locationName = `locations/${locationId}`;
+        const perf = await gmbApi.fetchPerformanceMetrics(accessToken, locationName, days);
+        return sendJson(res, 200, perf);
+      } catch (err) {
+        console.error('Error fetching performance:', err);
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    // 9. GMB Search Keywords / Queries
+    if (pathname === '/api/gmb/keywords' && method === 'GET') {
+      const user = getAuthUser(req);
+      if (!user) {
+        return sendJson(res, 401, { error: 'Not authenticated' });
+      }
+
+      const locationId = parsedUrl.searchParams.get('locationId') || 'loc_982741982';
+
+      if (user.isDemo) {
+        const biz = mockData.MOCK_BUSINESSES.find(b => b.locationId === locationId) || mockData.MOCK_BUSINESSES[0];
+        return sendJson(res, 200, { keywords: biz.keywords });
+      }
+
+      // Live API call
+      try {
+        let accessToken = user.tokens.accessToken;
+        if (Date.now() > user.tokens.expiresAt && user.tokens.refreshToken) {
+          const refreshed = await googleAuth.refreshAccessToken(user.tokens.refreshToken);
+          accessToken = refreshed.accessToken;
+          user.tokens.accessToken = refreshed.accessToken;
+          user.tokens.expiresAt = Date.now() + (refreshed.expiresIn * 1000);
+          db.saveUser(user.id, user);
+        }
+
+        const locationName = `locations/${locationId}`;
+        const keywords = await gmbApi.fetchSearchKeywords(accessToken, locationName, 6);
+        return sendJson(res, 200, { keywords });
+      } catch (err) {
+        console.error('Error fetching keywords:', err);
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    // 9b. GMB Local Posts & Updates
+    if (pathname === '/api/gmb/posts' && method === 'GET') {
+      const user = getAuthUser(req);
+      if (!user) {
+        return sendJson(res, 401, { error: 'Not authenticated' });
+      }
+
+      const locationId = parsedUrl.searchParams.get('locationId') || 'loc_982741982';
+      const accountName = parsedUrl.searchParams.get('accountName') || `accounts/${user.id.replace('google_', '')}`;
+
+      if (user.isDemo) {
+        const biz = mockData.MOCK_BUSINESSES.find(b => b.locationId === locationId) || mockData.MOCK_BUSINESSES[0];
+        return sendJson(res, 200, { posts: biz.posts || [] });
+      }
+
+      // Live API call
+      try {
+        let accessToken = user.tokens.accessToken;
+        if (Date.now() > user.tokens.expiresAt && user.tokens.refreshToken) {
+          const refreshed = await googleAuth.refreshAccessToken(user.tokens.refreshToken);
+          accessToken = refreshed.accessToken;
+          user.tokens.accessToken = refreshed.accessToken;
+          user.tokens.expiresAt = Date.now() + (refreshed.expiresIn * 1000);
+          db.saveUser(user.id, user);
+        }
+
+        const posts = await gmbApi.fetchLocalPosts(accessToken, accountName, locationId);
+        return sendJson(res, 200, { posts });
+      } catch (err) {
+        console.error('Error fetching posts:', err);
+        return sendJson(res, 200, { posts: [] });
+      }
+    }
+
+    // 10. Delegate Manager Role to Agency
+    if (pathname === '/api/gmb/delegate-manager' && method === 'POST') {
+      const user = getAuthUser(req);
+      if (!user) {
+        return sendJson(res, 401, { error: 'Not authenticated' });
+      }
+
+      const body = await parseBody(req);
+      const { locationId, accountName, agencyEmail } = body;
+      const targetEmail = agencyEmail || config.AGENCY_MANAGER_EMAIL;
+
+      if (!locationId) {
+        return sendJson(res, 400, { error: 'locationId is required' });
+      }
+
+      if (user.isDemo) {
+        // Record delegation in DB for demo user
+        const delegation = db.saveDelegation(locationId, {
+          granted: true,
+          role: 'MANAGER',
+          managerEmail: targetEmail,
+          grantedAt: new Date().toISOString(),
+          invitationMethod: 'AUTOMATED_OAUTH_API'
+        });
+
+        return sendJson(res, 200, {
+          success: true,
+          message: `Managerial role successfully granted to ${targetEmail} for location ${locationId}.`,
+          delegation
+        });
+      }
+
+      // Live delegation call
+      try {
+        let accessToken = user.tokens.accessToken;
+        if (Date.now() > user.tokens.expiresAt && user.tokens.refreshToken) {
+          const refreshed = await googleAuth.refreshAccessToken(user.tokens.refreshToken);
+          accessToken = refreshed.accessToken;
+          user.tokens.accessToken = refreshed.accessToken;
+          user.tokens.expiresAt = Date.now() + (refreshed.expiresIn * 1000);
+          db.saveUser(user.id, user);
+        }
+
+        const result = await gmbApi.delegateManagerRole(accessToken, locationId, targetEmail);
+
+        // Record delegation in DB
+        const delegation = db.saveDelegation(locationId, {
+          granted: true,
+          role: 'MANAGER',
+          managerEmail: targetEmail,
+          grantedAt: new Date().toISOString(),
+          apiResult: result
+        });
+
+        const msg = (result.status === 'INVITATION_PENDING' || result.pendingInvitation)
+          ? `Manager invitation sent to ${targetEmail}! Please open that Gmail inbox to accept.`
+          : `Managerial role successfully granted to ${targetEmail}.`;
+
+        return sendJson(res, 200, {
+          success: true,
+          message: msg,
+          delegation
+        });
+      } catch (err) {
+        console.error('Error delegating manager role:', err);
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    // 11. Delegation Status Check
+    if (pathname === '/api/gmb/delegation-status' && method === 'GET') {
+      const locationId = parsedUrl.searchParams.get('locationId');
+      if (!locationId) {
+        return sendJson(res, 400, { error: 'locationId is required' });
+      }
+      const delegation = db.getDelegation(locationId);
+      return sendJson(res, 200, {
+        locationId,
+        delegation: delegation || {
+          granted: false,
+          role: 'NONE',
+          managerEmail: config.AGENCY_MANAGER_EMAIL,
+          grantedAt: null
+        }
+      });
+    }
+
+    // ==========================================
+    // STATIC FILE SERVING
+    // ==========================================
+    let filePath = path.join(PUBLIC_DIR, pathname === '/' ? 'index.html' : pathname);
+
+    // Prevent directory traversal
+    if (!filePath.startsWith(PUBLIC_DIR)) {
+      res.writeHead(403, { 'Content-Type': 'text/plain' });
+      return res.end('Forbidden');
+    }
+
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+      const ext = path.extname(filePath).toLowerCase();
+      const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+      res.writeHead(200, { 'Content-Type': contentType });
+      fs.createReadStream(filePath).pipe(res);
+      return;
+    }
+
+    // 404 handler
+    res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end('<h1>404 Not Found</h1><p><a href="/">Return to Home</a></p>');
+
+  } catch (err) {
+    console.error('Internal Server Error:', err);
+    sendJson(res, 500, { error: 'Internal Server Error', message: err.message });
+  }
+});
+
+// Start listening if run directly
+if (require.main === module) {
+  server.listen(config.PORT, () => {
+    console.log(`=======================================================`);
+    console.log(`🚀 GMB Performance & Manager WebApp is running!`);
+    console.log(`🌐 Local URL:  ${config.BASE_URL}`);
+    console.log(`🔑 Agency Manager: ${config.AGENCY_MANAGER_EMAIL}`);
+    console.log(`⚙️ Demo Mode: ${config.ENABLE_DEMO_MODE ? 'ENABLED' : 'DISABLED'}`);
+    console.log(`=======================================================`);
+  });
+}
+
+module.exports = server;

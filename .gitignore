@@ -1,0 +1,33 @@
+# ========================================================
+# Apna Business AI - Git Ignore
+# ========================================================
+
+# Sensitive credentials & environment secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime local database & logs
+data/db.json
+*.log
+*.zip
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Node dependencies (zero dependencies currently required)
+node_modules/
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / Code Editor config
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Ensure data directory structure is preserved in git
+!data/.gitkeep
