@@ -94,7 +94,7 @@ function getAuthUser(req) {
 /**
  * Main HTTP Request Handler
  */
-const server = http.createServer(async (req, res) => {
+const requestHandler = async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = parsedUrl.pathname;
   const method = req.method;
@@ -570,7 +570,9 @@ const server = http.createServer(async (req, res) => {
     console.error('Internal Server Error:', err);
     sendJson(res, 500, { error: 'Internal Server Error', message: err.message });
   }
-});
+};
+
+const server = http.createServer(requestHandler);
 
 // Start listening if run directly
 if (require.main === module) {
@@ -585,3 +587,4 @@ if (require.main === module) {
 }
 
 module.exports = server;
+module.exports.requestHandler = requestHandler;

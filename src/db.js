@@ -1,40 +1,53 @@
 const fs = require('fs');
 const path = require('path');
 
-const DB_PATH = path.resolve(__dirname, '..', 'data', 'db.json');
+const DB_PATH = process.env.VERCEL
+  ? path.resolve('/tmp', 'db.json')
+  : path.resolve(__dirname, '..', 'data', 'db.json');
+
+// In-memory fallback for serverless or read-only environments
+let memoryDb = {
+  users: {},
+  sessions: {},
+  delegations: {}
+};
 
 // Ensure database file exists
 function initDb() {
-  const dir = path.dirname(DB_PATH);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  if (!fs.existsSync(DB_PATH)) {
-    const initialData = {
-      users: {},
-      sessions: {},
-      delegations: {}
-    };
-    fs.writeFileSync(DB_PATH, JSON.stringify(initialData, null, 2), 'utf8');
+  try {
+    const dir = path.dirname(DB_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    if (!fs.existsSync(DB_PATH)) {
+      fs.writeFileSync(DB_PATH, JSON.stringify(memoryDb, null, 2), 'utf8');
+    }
+  } catch (err) {
+    // If filesystem is read-only, use in-memory store
   }
 }
 
 function readDb() {
   initDb();
   try {
-    const raw = fs.readFileSync(DB_PATH, 'utf8');
-    return JSON.parse(raw);
+    if (fs.existsSync(DB_PATH)) {
+      const raw = fs.readFileSync(DB_PATH, 'utf8');
+      const parsed = JSON.parse(raw);
+      memoryDb = { ...memoryDb, ...parsed };
+      return memoryDb;
+    }
   } catch (err) {
-    console.error('Error reading DB, reinitializing:', err);
-    return { users: {}, sessions: {}, delegations: {} };
+    // Return memory store on read error
   }
+  return memoryDb;
 }
 
 function writeDb(data) {
+  memoryDb = data;
   try {
     fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), 'utf8');
   } catch (err) {
-    console.error('Error writing DB:', err);
+    // Write failed, memoryDb still has latest state
   }
 }
 
