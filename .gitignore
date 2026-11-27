@@ -29,5 +29,9 @@ desktop.ini
 *.swp
 *.swo
 
+# Local conversation logs & transcripts
+conversation_history/
+CONVERSATION_HISTORY.md
+
 # Ensure data directory structure is preserved in git
 !data/.gitkeep
