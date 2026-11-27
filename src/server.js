@@ -107,15 +107,25 @@ function getDetectedBaseUrl(req) {
  * Main HTTP Request Handler
  */
 const requestHandler = async (req, res) => {
-  // Support Vercel serverless rewrites where req.url might be rewritten to /api/index.js or /api/[...slug]
-  let targetUrl = req.url;
-  const matchedPath = req.headers['x-matched-path'] || req.headers['x-forwarded-uri'] || req.headers['x-original-url'];
-  if (matchedPath && (targetUrl.includes('/api/index.js') || targetUrl.includes('/api/[...slug]') || targetUrl === '/api' || targetUrl === '/api/')) {
-    targetUrl = matchedPath;
+  // Support Vercel serverless rewrites and standard Node HTTP
+  const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  let pathname = parsedUrl.pathname;
+
+  // 1. If rewritten via Vercel query /api?path=...
+  if (parsedUrl.searchParams.has('path')) {
+    const subpath = parsedUrl.searchParams.get('path').replace(/^\/+/, '');
+    pathname = `/api/${subpath}`;
+  } 
+  // 2. If routed via Vercel slug query
+  else if (req.query && req.query.slug) {
+    const slugParts = Array.isArray(req.query.slug) ? req.query.slug : [req.query.slug];
+    pathname = '/api/' + slugParts.join('/');
+  }
+  // 3. If matched-path header exists
+  else if (req.headers['x-matched-path'] && !req.headers['x-matched-path'].includes('[')) {
+    pathname = req.headers['x-matched-path'];
   }
 
-  const parsedUrl = new URL(targetUrl, `http://${req.headers.host || 'localhost'}`);
-  const pathname = parsedUrl.pathname;
   const method = req.method;
 
   // Handle CORS Preflight
