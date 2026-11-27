@@ -107,10 +107,10 @@ function getDetectedBaseUrl(req) {
  * Main HTTP Request Handler
  */
 const requestHandler = async (req, res) => {
-  // Support Vercel serverless rewrites where req.url might be rewritten to /api/index.js
+  // Support Vercel serverless rewrites where req.url might be rewritten to /api/index.js or /api/[...slug]
   let targetUrl = req.url;
   const matchedPath = req.headers['x-matched-path'] || req.headers['x-forwarded-uri'] || req.headers['x-original-url'];
-  if (matchedPath && (targetUrl === '/api/index.js' || targetUrl === '/api' || targetUrl === '/api/')) {
+  if (matchedPath && (targetUrl.includes('/api/index.js') || targetUrl.includes('/api/[...slug]') || targetUrl === '/api' || targetUrl === '/api/')) {
     targetUrl = matchedPath;
   }
 
