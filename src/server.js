@@ -166,8 +166,12 @@ const requestHandler = async (req, res) => {
           error: 'GOOGLE_CLIENT_ID not configured in .env. Use Demo Mode or configure credentials.'
         });
       }
+      const reqProto = req.headers['x-forwarded-proto'] || (req.headers.host && req.headers.host.includes('localhost') ? 'http' : 'https');
+      const reqHost = req.headers['x-forwarded-host'] || req.headers.host;
+      const detectedBaseUrl = reqHost ? `${reqProto}://${reqHost}` : config.BASE_URL;
+
       const state = crypto.randomBytes(16).toString('hex');
-      const authUrl = googleAuth.getAuthUrl(state);
+      const authUrl = googleAuth.getAuthUrl(state, detectedBaseUrl);
       return sendJson(res, 200, { url: authUrl });
     }
 
@@ -186,8 +190,12 @@ const requestHandler = async (req, res) => {
         return res.end();
       }
 
+      const reqProto = req.headers['x-forwarded-proto'] || (req.headers.host && req.headers.host.includes('localhost') ? 'http' : 'https');
+      const reqHost = req.headers['x-forwarded-host'] || req.headers.host;
+      const detectedBaseUrl = reqHost ? `${reqProto}://${reqHost}` : config.BASE_URL;
+
       // Exchange code for tokens
-      const tokenData = await googleAuth.exchangeCodeForTokens(code);
+      const tokenData = await googleAuth.exchangeCodeForTokens(code, detectedBaseUrl);
       const userInfo = await googleAuth.getUserInfo(tokenData.accessToken);
 
       // Save user & tokens in local DB

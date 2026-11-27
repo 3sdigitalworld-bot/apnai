@@ -26,7 +26,7 @@ loadEnv();
 
 module.exports = {
   PORT: parseInt(process.env.PORT || '3000', 10),
-  BASE_URL: process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`,
+  BASE_URL: (process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, ''),
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || '',
   AGENCY_MANAGER_EMAIL: process.env.AGENCY_MANAGER_EMAIL || 'vandanatewari83@gmail.com',

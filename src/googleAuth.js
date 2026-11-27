@@ -3,12 +3,13 @@ const config = require('./config');
 /**
  * Generates the Google OAuth 2.0 Authorization URL
  */
-function getAuthUrl(state = 'gmb-auth-flow') {
+function getAuthUrl(state = 'gmb-auth-flow', customBaseUrl = null) {
   if (!config.GOOGLE_CLIENT_ID) {
     throw new Error('GOOGLE_CLIENT_ID is not configured in .env');
   }
 
-  const redirectUri = `${config.BASE_URL}/api/auth/google/callback`;
+  const base = (customBaseUrl || config.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  const redirectUri = `${base}/api/auth/google/callback`;
   const scopes = config.OAUTH_SCOPES.join(' ');
 
   const params = new URLSearchParams({
@@ -28,8 +29,9 @@ function getAuthUrl(state = 'gmb-auth-flow') {
 /**
  * Exchanges authorization code for access and refresh tokens
  */
-async function exchangeCodeForTokens(code) {
-  const redirectUri = `${config.BASE_URL}/api/auth/google/callback`;
+async function exchangeCodeForTokens(code, customBaseUrl = null) {
+  const base = (customBaseUrl || config.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  const redirectUri = `${base}/api/auth/google/callback`;
 
   const body = new URLSearchParams({
     code: code,
