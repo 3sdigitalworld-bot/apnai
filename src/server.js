@@ -92,10 +92,29 @@ function getAuthUser(req) {
 }
 
 /**
+ * Helper to determine detected canonical Base URL
+ */
+function getDetectedBaseUrl(req) {
+  if (config.BASE_URL && !config.BASE_URL.includes('localhost')) {
+    return config.BASE_URL;
+  }
+  const reqProto = req.headers['x-forwarded-proto'] || (req.headers.host && req.headers.host.includes('localhost') ? 'http' : 'https');
+  const reqHost = req.headers['x-forwarded-host'] || req.headers.host;
+  return reqHost ? `${reqProto}://${reqHost}` : config.BASE_URL;
+}
+
+/**
  * Main HTTP Request Handler
  */
 const requestHandler = async (req, res) => {
-  const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  // Support Vercel serverless rewrites where req.url might be rewritten to /api/index.js
+  let targetUrl = req.url;
+  const matchedPath = req.headers['x-matched-path'] || req.headers['x-forwarded-uri'] || req.headers['x-original-url'];
+  if (matchedPath && (targetUrl === '/api/index.js' || targetUrl === '/api' || targetUrl === '/api/')) {
+    targetUrl = matchedPath;
+  }
+
+  const parsedUrl = new URL(targetUrl, `http://${req.headers.host || 'localhost'}`);
   const pathname = parsedUrl.pathname;
   const method = req.method;
 
@@ -115,19 +134,26 @@ const requestHandler = async (req, res) => {
     // ==========================================
 
     // 1. Health & Config Status
-    if (pathname === '/api/status' && method === 'GET') {
+    if ((pathname === '/api/status' || pathname.endsWith('/status')) && method === 'GET') {
+      const detectedBase = getDetectedBaseUrl(req);
+      const redirectUri = googleAuth.getRedirectUri(detectedBase);
       return sendJson(res, 200, {
         status: 'online',
         googleConfigured: Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET),
-        clientIdPreview: config.GOOGLE_CLIENT_ID ? `${config.GOOGLE_CLIENT_ID.slice(0, 12)}...` : null,
+        clientIdPreview: config.GOOGLE_CLIENT_ID ? `${config.GOOGLE_CLIENT_ID.slice(0, 16)}...` : null,
+        hasClientSecret: Boolean(config.GOOGLE_CLIENT_SECRET),
+        matchedIdKey: config.MATCHED_ID_KEY,
+        matchedSecretKey: config.MATCHED_SECRET_KEY,
+        redirectUri: redirectUri,
+        baseUrl: config.BASE_URL,
+        isVercel: Boolean(process.env.VERCEL || process.env.VERCEL_URL),
         demoModeAvailable: config.ENABLE_DEMO_MODE,
-        agencyManagerEmail: config.AGENCY_MANAGER_EMAIL,
-        baseUrl: config.BASE_URL
+        agencyManagerEmail: config.AGENCY_MANAGER_EMAIL
       });
     }
 
     // 1b. Update Config Credentials
-    if (pathname === '/api/config/save' && method === 'POST') {
+    if ((pathname === '/api/config/save' || pathname.endsWith('/config/save')) && method === 'POST') {
       const body = await parseBody(req);
       const { clientId, clientSecret, agencyEmail } = body;
 
@@ -139,44 +165,45 @@ const requestHandler = async (req, res) => {
       config.GOOGLE_CLIENT_SECRET = clientSecret.trim();
       if (agencyEmail) config.AGENCY_MANAGER_EMAIL = agencyEmail.trim();
 
-      // Persist to .env file
-      const envPath = path.resolve(__dirname, '..', '.env');
-      const envContent = `PORT=${config.PORT}\n` +
-        `BASE_URL=${config.BASE_URL}\n` +
-        `GOOGLE_CLIENT_ID=${config.GOOGLE_CLIENT_ID}\n` +
-        `GOOGLE_CLIENT_SECRET=${config.GOOGLE_CLIENT_SECRET}\n` +
-        `AGENCY_MANAGER_EMAIL=${config.AGENCY_MANAGER_EMAIL}\n` +
-        `AGENCY_ACCOUNT_ID=${config.AGENCY_ACCOUNT_ID || ''}\n` +
-        `SESSION_SECRET=${config.SESSION_SECRET}\n` +
-        `ENABLE_DEMO_MODE=${config.ENABLE_DEMO_MODE}\n`;
+      // Persist to .env file if filesystem is writable
+      try {
+        const envPath = path.resolve(__dirname, '..', '.env');
+        const envContent = `PORT=${config.PORT}\n` +
+          `BASE_URL=${config.BASE_URL}\n` +
+          `GOOGLE_CLIENT_ID=${config.GOOGLE_CLIENT_ID}\n` +
+          `GOOGLE_CLIENT_SECRET=${config.GOOGLE_CLIENT_SECRET}\n` +
+          `AGENCY_MANAGER_EMAIL=${config.AGENCY_MANAGER_EMAIL}\n` +
+          `AGENCY_ACCOUNT_ID=${config.AGENCY_ACCOUNT_ID || ''}\n` +
+          `SESSION_SECRET=${config.SESSION_SECRET}\n` +
+          `ENABLE_DEMO_MODE=${config.ENABLE_DEMO_MODE}\n`;
 
-      fs.writeFileSync(envPath, envContent, 'utf8');
+        fs.writeFileSync(envPath, envContent, 'utf8');
+      } catch (err) {
+        // Read-only filesystem in Vercel/serverless environments; active in memory
+      }
 
       return sendJson(res, 200, {
         success: true,
-        message: 'Credentials saved successfully!',
+        message: 'Credentials updated and active in runtime memory!',
         googleConfigured: true
       });
     }
 
     // 2. Google OAuth: Get Authorization URL
-    if (pathname === '/api/auth/google/url' && method === 'GET') {
+    if ((pathname === '/api/auth/google/url' || pathname.endsWith('/auth/google/url')) && method === 'GET') {
       if (!config.GOOGLE_CLIENT_ID) {
         return sendJson(res, 400, {
-          error: 'GOOGLE_CLIENT_ID not configured in .env. Use Demo Mode or configure credentials.'
+          error: 'GOOGLE_CLIENT_ID not found in environment variables. Please check your Vercel Project Settings and redeploy.'
         });
       }
-      const reqProto = req.headers['x-forwarded-proto'] || (req.headers.host && req.headers.host.includes('localhost') ? 'http' : 'https');
-      const reqHost = req.headers['x-forwarded-host'] || req.headers.host;
-      const detectedBaseUrl = reqHost ? `${reqProto}://${reqHost}` : config.BASE_URL;
-
+      const detectedBaseUrl = getDetectedBaseUrl(req);
       const state = crypto.randomBytes(16).toString('hex');
       const authUrl = googleAuth.getAuthUrl(state, detectedBaseUrl);
       return sendJson(res, 200, { url: authUrl });
     }
 
     // 3. Google OAuth: Callback Route
-    if (pathname === '/api/auth/google/callback' && method === 'GET') {
+    if ((pathname === '/api/auth/google/callback' || pathname.endsWith('/auth/google/callback')) && method === 'GET') {
       const code = parsedUrl.searchParams.get('code');
       const error = parsedUrl.searchParams.get('error');
 
@@ -190,9 +217,7 @@ const requestHandler = async (req, res) => {
         return res.end();
       }
 
-      const reqProto = req.headers['x-forwarded-proto'] || (req.headers.host && req.headers.host.includes('localhost') ? 'http' : 'https');
-      const reqHost = req.headers['x-forwarded-host'] || req.headers.host;
-      const detectedBaseUrl = reqHost ? `${reqProto}://${reqHost}` : config.BASE_URL;
+      const detectedBaseUrl = getDetectedBaseUrl(req);
 
       // Exchange code for tokens
       const tokenData = await googleAuth.exchangeCodeForTokens(code, detectedBaseUrl);

@@ -1,15 +1,25 @@
 const config = require('./config');
 
 /**
+ * Returns the resolved OAuth redirect URI
+ */
+function getRedirectUri(customBaseUrl = null) {
+  if (config.GOOGLE_REDIRECT_URI) {
+    return config.GOOGLE_REDIRECT_URI.replace(/\/+$/, '');
+  }
+  const base = (customBaseUrl || config.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  return `${base}/api/auth/google/callback`;
+}
+
+/**
  * Generates the Google OAuth 2.0 Authorization URL
  */
 function getAuthUrl(state = 'gmb-auth-flow', customBaseUrl = null) {
   if (!config.GOOGLE_CLIENT_ID) {
-    throw new Error('GOOGLE_CLIENT_ID is not configured in .env');
+    throw new Error('GOOGLE_CLIENT_ID is not configured in .env or Vercel environment variables');
   }
 
-  const base = (customBaseUrl || config.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
-  const redirectUri = `${base}/api/auth/google/callback`;
+  const redirectUri = getRedirectUri(customBaseUrl);
   const scopes = config.OAUTH_SCOPES.join(' ');
 
   const params = new URLSearchParams({
@@ -30,8 +40,7 @@ function getAuthUrl(state = 'gmb-auth-flow', customBaseUrl = null) {
  * Exchanges authorization code for access and refresh tokens
  */
 async function exchangeCodeForTokens(code, customBaseUrl = null) {
-  const base = (customBaseUrl || config.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
-  const redirectUri = `${base}/api/auth/google/callback`;
+  const redirectUri = getRedirectUri(customBaseUrl);
 
   const body = new URLSearchParams({
     code: code,
@@ -111,6 +120,7 @@ async function getUserInfo(accessToken) {
 }
 
 module.exports = {
+  getRedirectUri,
   getAuthUrl,
   exchangeCodeForTokens,
   refreshAccessToken,

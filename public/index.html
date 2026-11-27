@@ -900,21 +900,18 @@
     // Google Sign-In click
     document.getElementById('btn-header-demo')?.addEventListener('click', () => document.getElementById('btn-google-login')?.click());
     document.getElementById('btn-google-login').addEventListener('click', async () => {
-      if (!isConfigured) {
-        openModal();
-        return;
-      }
+      // Attempt to initiate OAuth URL directly
       try {
         const res = await fetch('/api/auth/google/url');
         const data = await res.json();
-        if (data.url) {
+        if (data && data.url) {
           window.location.href = data.url;
-        } else {
-          openModal();
+          return;
         }
       } catch (err) {
-        alert('Could not start Google OAuth flow: ' + err.message);
+        console.warn('Direct OAuth URL fetch error:', err);
       }
+      openModal();
     });
 
     // Save Credentials Form Submit
