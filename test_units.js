@@ -121,16 +121,18 @@ assert(dashboardHtml.includes('legal-modal'));
 assert(dashboardHtml.includes('privacy-modal'));
 
 // 5c. Image Assets & Visual Enhancements Verification
-assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'hero-maps-growth.jpg')));
-assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-gmb-posts.jpg')));
-assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-social-media.jpg')));
-assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-profile-optimization.jpg')));
-assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-competitor-radar.jpg')));
-assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-live-analytics.jpg')));
-assert(indexHtml.includes('hero-maps-growth.jpg'));
-assert(indexHtml.includes('feature-social-media.jpg'));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'hero-seo-growth-dashboard.png')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-gmb-posts.png')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-social-media.png')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-profile-optimization.png')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-competitor-research.png')));
+assert(indexHtml.includes('hero-seo-growth-dashboard.png'));
+assert(indexHtml.includes('feature-social-media.png'));
+assert(indexHtml.includes('feature-gmb-posts.png'));
+assert(indexHtml.includes('feature-profile-optimization.png'));
+assert(indexHtml.includes('feature-competitor-research.png'));
 assert(indexHtml.includes('hero-showcase-container'));
-assert(dashboardHtml.includes('hero-maps-growth.jpg'));
+assert(dashboardHtml.includes('hero-seo-growth-dashboard.png'));
 assert(css.includes('.hero-showcase-container'));
 assert(css.includes('.growth-card.with-media'));
 

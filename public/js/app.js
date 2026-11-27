@@ -285,16 +285,16 @@ function renderChart() {
     <svg class="chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
       <defs>
         <linearGradient id="grad-calls" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#ff5500" stop-opacity="0.32"/>
-          <stop offset="100%" stop-color="#ff5500" stop-opacity="0.0"/>
+          <stop offset="0%" stop-color="#F97316" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="#F97316" stop-opacity="0.0"/>
         </linearGradient>
         <linearGradient id="grad-directions" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
           <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
         </linearGradient>
         <linearGradient id="grad-website" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.28"/>
-          <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.0"/>
+          <stop offset="0%" stop-color="#4C1D95" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#4C1D95" stop-opacity="0.0"/>
         </linearGradient>
       </defs>
 
@@ -303,8 +303,8 @@ function renderChart() {
         const y = padding.top + chartH * (1 - frac);
         const val = Math.round(maxVal * frac);
         return `
-          <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1"/>
-          <text x="${padding.left - 8}" y="${y + 4}" fill="#94a3b8" font-size="11" font-weight="600" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${val}</text>
+          <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" stroke="rgba(76, 29, 149, 0.08)" stroke-width="1"/>
+          <text x="${padding.left - 8}" y="${y + 4}" fill="#64748B" font-size="11" font-weight="600" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${val}</text>
         `;
       }).join('')}
 
@@ -314,7 +314,7 @@ function renderChart() {
         const x = getX(idx);
         const shortDate = d.date.slice(5); // MM-DD
         return `
-          <text x="${x}" y="${height - 12}" fill="#94a3b8" font-size="11" font-weight="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${shortDate}</text>
+          <text x="${x}" y="${height - 12}" fill="#64748B" font-size="11" font-weight="500" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">${shortDate}</text>
         `;
       }).join('')}
   `;
@@ -323,7 +323,7 @@ function renderChart() {
   if (state.activeChartMetric === 'all' || state.activeChartMetric === 'calls') {
     svgContent += `
       <path d="${makeArea('calls')}" fill="url(#grad-calls)"/>
-      <path d="${makePath('calls')}" fill="none" stroke="#ff5500" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="${makePath('calls')}" fill="none" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/>
     `;
   }
 
@@ -337,7 +337,7 @@ function renderChart() {
   if (state.activeChartMetric === 'all' || state.activeChartMetric === 'website') {
     svgContent += `
       <path d="${makeArea('websiteClicks')}" fill="url(#grad-website)"/>
-      <path d="${makePath('websiteClicks')}" fill="none" stroke="#8b5cf6" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="${makePath('websiteClicks')}" fill="none" stroke="#4C1D95" stroke-width="2.5" stroke-linecap="round"/>
     `;
   }
 
@@ -371,13 +371,13 @@ function renderKeywordsTable() {
     return `
       <tr>
         <td>
-          <div style="font-weight: 700; color: #ffffff; font-size: 0.94rem;">${escapeHtml(item.keyword)}</div>
+          <div style="font-weight: 700; color: #1E1B4B; font-size: 0.94rem;">${escapeHtml(item.keyword)}</div>
         </td>
         <td>
           <span class="keyword-badge ${typeClass}">${item.type}</span>
         </td>
         <td>
-          <div style="font-weight: 800; color: #ffaa00; font-size: 0.95rem;">${item.impressions.toLocaleString()}</div>
+          <div style="font-weight: 800; color: #F97316; font-size: 0.95rem;">${item.impressions.toLocaleString()}</div>
           <div class="volume-bar-bg">
             <div class="volume-bar-fill" style="width: ${pct}%;"></div>
           </div>
@@ -411,10 +411,10 @@ function renderPosts() {
 
   if (posts.length === 0) {
     container.innerHTML = `
-      <div style="grid-column: 1 / -1; text-align: center; padding: 2.5rem 1rem; color: #94a3b8;">
+      <div style="grid-column: 1 / -1; text-align: center; padding: 2.5rem 1rem; color: #64748B;">
         <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📝</div>
-        <div style="font-weight: 700; color: #cbd5e1; font-size: 1rem;">No Google Posts Published Yet</div>
-        <div style="font-size: 0.85rem; margin-top: 0.35rem; color: #94a3b8;">Publish updates, special offers, and events on Google Search & Maps to engage local customers.</div>
+        <div style="font-weight: 700; color: #1E1B4B; font-size: 1rem;">No Google Posts Published Yet</div>
+        <div style="font-size: 0.85rem; margin-top: 0.35rem; color: #64748B;">Publish updates, special offers, and events on Google Search & Maps to engage local customers.</div>
       </div>
     `;
     return;
@@ -432,7 +432,7 @@ function renderPosts() {
 
     const imageHtml = post.mediaUrl 
       ? `<img class="post-media" src="${escapeHtml(post.mediaUrl)}" alt="Post image" onerror="this.style.display='none'">`
-      : `<div class="post-media" style="display:flex;align-items:center;justify-content:center;font-size:2rem;background:rgba(255,255,255,0.04);color:#ffaa00;border-bottom:1px solid rgba(255,255,255,0.08);">📢</div>`;
+      : `<div class="post-media" style="display:flex;align-items:center;justify-content:center;font-size:2rem;background:#FAF5FF;color:#4C1D95;border-bottom:1px solid #E9D5FF;">📢</div>`;
 
     const ctaLabel = formatCta(post.actionType);
     const ctaBtn = post.url 
