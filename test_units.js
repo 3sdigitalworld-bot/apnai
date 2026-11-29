@@ -174,4 +174,18 @@ assert.strictEqual(fetchedLocPosts.length, addedPosts.length);
 assert.strictEqual(fetchedLocPosts[0].topicType, 'OFFER');
 console.log('   ✅ Local posts data structure, createLocalPost API, and DB sync verified.');
 
+// 7. Test Google Reviews & Velocity Analytics
+console.log('7. Verifying Google Reviews & Velocity module...');
+assert.strictEqual(typeof gmbApi.fetchLocationReviews, 'function');
+assert(Array.isArray(biz1.reviews));
+assert(biz1.reviews.length >= 5);
+assert(biz1.reviews[0].reply && biz1.reviews[0].reply.comment);
+assert(dashboardHtml.includes('reviews-section'));
+assert(dashboardHtml.includes('review-velocity-grid'));
+assert(dashboardHtml.includes('reviews-list'));
+assert(js.includes('renderReviews'));
+assert(css.includes('.review-velocity-grid'));
+assert(css.includes('.review-card'));
+console.log('   ✅ Reviews module, 5 latest reviews with replies, and velocity grid verified.');
+
 console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');

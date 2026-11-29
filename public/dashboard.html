@@ -311,6 +311,90 @@
       </div>
     </div>
 
+    <!-- Google Customer Reviews & Reputation Section -->
+    <div class="content-box" id="reviews-section" style="margin-bottom: 2.5rem;">
+      <div class="box-header">
+        <div class="box-title">
+          <span>⭐</span> Google Customer Reviews &amp; Rating Velocity
+        </div>
+        <div class="box-controls">
+          <span id="reviews-count-badge" class="pill-badge" style="margin-bottom: 0; padding: 0.2rem 0.6rem; font-size: 0.75rem;">
+            Loading reviews...
+          </span>
+        </div>
+      </div>
+
+      <div class="box-body">
+        <!-- Review Velocity 4-Column KPI Grid -->
+        <div class="review-velocity-grid">
+          <!-- Total Rating Card -->
+          <div class="velocity-card">
+            <div class="velocity-header">
+              <span class="velocity-title">Overall Google Rating</span>
+              <span class="velocity-icon">⭐</span>
+            </div>
+            <div class="velocity-value-row">
+              <span id="review-overall-rating" class="velocity-score">--</span>
+              <div class="velocity-stars" id="review-stars-icons">⭐⭐⭐⭐⭐</div>
+            </div>
+            <div class="velocity-sub" id="review-overall-total">Based on verified Google reviews</div>
+          </div>
+
+          <!-- 7 Days Velocity Card -->
+          <div class="velocity-card">
+            <div class="velocity-header">
+              <span class="velocity-title">Last 7 Days</span>
+              <span class="velocity-badge badge-green">Recent</span>
+            </div>
+            <div class="velocity-value-row">
+              <span id="review-7d-count" class="velocity-count">+0</span>
+              <span class="velocity-unit">New Reviews</span>
+            </div>
+            <div class="velocity-sub" id="review-7d-avg">Average: --</div>
+          </div>
+
+          <!-- 15 Days Velocity Card -->
+          <div class="velocity-card">
+            <div class="velocity-header">
+              <span class="velocity-title">Last 15 Days</span>
+              <span class="velocity-badge badge-purple">Trend</span>
+            </div>
+            <div class="velocity-value-row">
+              <span id="review-15d-count" class="velocity-count">+0</span>
+              <span class="velocity-unit">New Reviews</span>
+            </div>
+            <div class="velocity-sub" id="review-15d-avg">Average: --</div>
+          </div>
+
+          <!-- 30 Days Velocity Card -->
+          <div class="velocity-card">
+            <div class="velocity-header">
+              <span class="velocity-title">Last 30 Days</span>
+              <span class="velocity-badge badge-orange">Monthly</span>
+            </div>
+            <div class="velocity-value-row">
+              <span id="review-30d-count" class="velocity-count">+0</span>
+              <span class="velocity-unit">New Reviews</span>
+            </div>
+            <div class="velocity-sub" id="review-30d-avg">Average: --</div>
+          </div>
+        </div>
+
+        <!-- Latest 5 Reviews Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin: 1.75rem 0 1rem 0;">
+          <h3 style="font-size: 1rem; font-weight: 800; color: #1E1B4B; margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+            <span>💬</span> Latest Customer Reviews &amp; Official Replies
+          </h3>
+          <span style="font-size: 0.8rem; color: #64748B;">Showing latest 5 verified reviews</span>
+        </div>
+
+        <!-- Latest Reviews List Container -->
+        <div id="reviews-list" class="reviews-list">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </div>
+
     <!-- Google Business Profile Posts & Updates Section -->
     <div class="content-box" style="margin-bottom: 2.5rem;">
       <div class="box-header">

@@ -12,7 +12,8 @@ const state = {
   activeChartMetric: 'all', // 'all', 'calls', 'directions', 'website'
   keywordFilter: '',
   activePostFilter: 'all', // 'all', 'OFFER', 'STANDARD', 'EVENT'
-  posts: []
+  posts: [],
+  reviewsData: null
 };
 
 // ==========================================
@@ -196,6 +197,11 @@ async function refreshMetricsAndKeywords() {
     const postsData = await postsRes.json();
     state.posts = postsData.posts || [];
     renderPosts();
+
+    // 4. Fetch Google Reviews & Velocity
+    const reviewsRes = await fetch(`/api/gmb/reviews?locationId=${locId}&accountName=${encodeURIComponent(state.selectedLocation.accountName || '')}`);
+    state.reviewsData = await reviewsRes.json();
+    renderReviews();
   } catch (err) {
     console.error('Error fetching metrics:', err);
   }
@@ -393,9 +399,164 @@ function renderKeywordsTable() {
 }
 
 function escapeHtml(text) {
+  if (text === null || text === undefined) return '';
   const div = document.createElement('div');
-  div.textContent = text;
+  div.textContent = String(text);
   return div.innerHTML;
+}
+
+// ==========================================
+// Google Reviews & Rating Velocity Rendering
+// ==========================================
+function renderReviews() {
+  const data = state.reviewsData;
+  if (!data) return;
+
+  const totalReviews = data.totalReviewCount || 0;
+  const avgRating = data.averageRating || 0;
+
+  // 1. Update Sidebar Business Location Profile Details
+  const ratingEl = document.getElementById('meta-rating');
+  if (ratingEl) {
+    if (totalReviews > 0) {
+      ratingEl.textContent = `⭐ ${avgRating} (${totalReviews.toLocaleString()} reviews)`;
+    } else {
+      ratingEl.textContent = 'No reviews yet';
+    }
+  }
+
+  // 2. Update Header Badge
+  const badgeEl = document.getElementById('reviews-count-badge');
+  if (badgeEl) {
+    badgeEl.textContent = `${totalReviews.toLocaleString()} Verified Review${totalReviews === 1 ? '' : 's'}`;
+  }
+
+  // 3. Update 4-Column KPI Velocity Grid
+  const overallRatingEl = document.getElementById('review-overall-rating');
+  if (overallRatingEl) overallRatingEl.textContent = avgRating > 0 ? avgRating.toFixed(1) : '--';
+
+  const starsIconsEl = document.getElementById('review-stars-icons');
+  if (starsIconsEl) starsIconsEl.textContent = renderStarIcons(avgRating);
+
+  const overallTotalEl = document.getElementById('review-overall-total');
+  if (overallTotalEl) {
+    overallTotalEl.textContent = totalReviews > 0 
+      ? `Based on ${totalReviews.toLocaleString()} verified Google reviews` 
+      : 'No reviews received yet';
+  }
+
+  const v = data.velocity || { 
+    days7: { count: 0, avgRating: 0 }, 
+    days15: { count: 0, avgRating: 0 }, 
+    days30: { count: 0, avgRating: 0 } 
+  };
+
+  // 7 Days
+  const d7Count = document.getElementById('review-7d-count');
+  const d7Avg = document.getElementById('review-7d-avg');
+  if (d7Count) d7Count.textContent = `+${v.days7.count}`;
+  if (d7Avg) d7Avg.textContent = v.days7.count > 0 ? `Average: ⭐ ${v.days7.avgRating}` : 'Zero reviews in period';
+
+  // 15 Days
+  const d15Count = document.getElementById('review-15d-count');
+  const d15Avg = document.getElementById('review-15d-avg');
+  if (d15Count) d15Count.textContent = `+${v.days15.count}`;
+  if (d15Avg) d15Avg.textContent = v.days15.count > 0 ? `Average: ⭐ ${v.days15.avgRating}` : 'Zero reviews in period';
+
+  // 30 Days
+  const d30Count = document.getElementById('review-30d-count');
+  const d30Avg = document.getElementById('review-30d-avg');
+  if (d30Count) d30Count.textContent = `+${v.days30.count}`;
+  if (d30Avg) d30Avg.textContent = v.days30.count > 0 ? `Average: ⭐ ${v.days30.avgRating}` : 'Zero reviews in period';
+
+  // 4. Render Latest 5 Reviews
+  const listEl = document.getElementById('reviews-list');
+  if (!listEl) return;
+
+  const reviews = data.reviews || [];
+  if (reviews.length === 0) {
+    listEl.innerHTML = `
+      <div style="text-align: center; padding: 2.5rem 1rem; color: #64748B; background: #FFFFFF; border-radius: var(--radius-card); border: 1px dashed #CBD5E1;">
+        <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">⭐</div>
+        <div style="font-weight: 700; color: #1E1B4B; font-size: 1rem;">No Google Reviews Received Yet</div>
+        <div style="font-size: 0.85rem; margin-top: 0.35rem; color: #64748B;">
+          As soon as customers leave reviews on your Google Maps listing, they will appear here along with automated reply tracking.
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = reviews.map(rev => {
+    const starCount = Math.max(1, Math.min(5, rev.starRating || 5));
+    const stars = '⭐'.repeat(starCount);
+    const dateStr = formatRelativeTime(rev.createTime);
+    const initial = (rev.reviewerName || 'G').charAt(0).toUpperCase();
+
+    const avatarHtml = rev.reviewerPhoto 
+      ? `<img class="reviewer-avatar" src="${escapeHtml(rev.reviewerPhoto)}" alt="${escapeHtml(rev.reviewerName)}" onerror="this.outerHTML='<div class=\\'reviewer-avatar-placeholder\\'>${escapeHtml(initial)}</div>'">`
+      : `<div class="reviewer-avatar-placeholder">${escapeHtml(initial)}</div>`;
+
+    const replyHtml = rev.reply 
+      ? `
+        <div class="review-reply-box">
+          <div class="review-reply-header">
+            <span class="reply-badge">💬 Business Response (Apna Business AI)</span>
+            <span class="reply-date">${formatRelativeTime(rev.reply.updateTime || rev.createTime)}</span>
+          </div>
+          <p class="review-reply-text">${escapeHtml(rev.reply.comment)}</p>
+        </div>
+      `
+      : `
+        <div class="review-reply-box awaiting">
+          <span style="font-size: 0.78rem; font-weight: 600; color: #D97706;">⏳ Awaiting Business Response</span>
+          <span style="font-size: 0.75rem; color: #94A3B8;">— Response drafting queued</span>
+        </div>
+      `;
+
+    return `
+      <div class="review-card">
+        <div class="review-card-top">
+          <div class="reviewer-info">
+            ${avatarHtml}
+            <div>
+              <div class="reviewer-name">${escapeHtml(rev.reviewerName)}</div>
+              <div class="reviewer-meta">
+                <span class="review-stars">${stars}</span>
+                <span class="review-score">${starCount}.0</span>
+                <span class="review-dot">•</span>
+                <span class="review-date">${dateStr}</span>
+              </div>
+            </div>
+          </div>
+          <div class="verified-google-pill">
+            <span style="color: #10b981; font-weight: 700;">✓</span> Verified Google Customer
+          </div>
+        </div>
+        <p class="review-comment-text">${escapeHtml(rev.comment || 'No written comment left by reviewer.')}</p>
+        ${replyHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderStarIcons(rating) {
+  const r = Math.round(rating || 5);
+  return '⭐'.repeat(Math.max(1, Math.min(5, r)));
+}
+
+function formatRelativeTime(isoString) {
+  if (!isoString) return 'Recently';
+  const diff = Date.now() - new Date(isoString).getTime();
+  const days = Math.floor(diff / 86400000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  if (days < 30) {
+    const weeks = Math.floor(days / 7);
+    return `${weeks} week${weeks > 1 ? 's' : ''} ago`;
+  }
+  return new Date(isoString).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 // ==========================================

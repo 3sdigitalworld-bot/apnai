@@ -452,6 +452,61 @@ async function createLocalPost(accessToken, accountName, locationIdOrName, postP
   return await res.json();
 }
 
+/**
+ * 9. Fetch Location Reviews & Rating from Google Business Profile API
+ */
+async function fetchLocationReviews(accessToken, accountName, locationIdOrName) {
+  const cleanLocId = locationIdOrName.replace(/^locations\//, '');
+  const cleanAccount = accountName.startsWith('accounts/') ? accountName : `accounts/${accountName}`;
+  const url = `https://mybusiness.googleapis.com/v4/${cleanAccount}/locations/${cleanLocId}/reviews?pageSize=50`;
+
+  try {
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+
+    if (!res.ok) {
+      console.log(`Reviews API response (${res.status}) for loc ${cleanLocId}`);
+      return { reviews: [], averageRating: null, totalReviewCount: 0 };
+    }
+
+    const data = await res.json();
+    const rawReviews = data.reviews || [];
+
+    const reviews = rawReviews.map(r => {
+      let ratingNumber = 5;
+      if (r.starRating === 'ONE') ratingNumber = 1;
+      else if (r.starRating === 'TWO') ratingNumber = 2;
+      else if (r.starRating === 'THREE') ratingNumber = 3;
+      else if (r.starRating === 'FOUR') ratingNumber = 4;
+      else if (r.starRating === 'FIVE') ratingNumber = 5;
+
+      return {
+        id: r.reviewId || r.name?.split('/').pop() || Math.random().toString(),
+        reviewerName: r.reviewer?.displayName || 'Google User',
+        reviewerPhoto: r.reviewer?.profilePhotoUrl || '',
+        starRating: ratingNumber,
+        comment: r.comment || '',
+        createTime: r.createTime || new Date().toISOString(),
+        updateTime: r.updateTime || r.createTime || new Date().toISOString(),
+        reply: r.reviewReply ? {
+          comment: r.reviewReply.comment,
+          updateTime: r.reviewReply.updateTime
+        } : null
+      };
+    });
+
+    return {
+      reviews,
+      averageRating: typeof data.averageRating === 'number' ? data.averageRating : null,
+      totalReviewCount: typeof data.totalReviewCount === 'number' ? data.totalReviewCount : reviews.length
+    };
+  } catch (err) {
+    console.error('Error in fetchLocationReviews:', err.message);
+    return { reviews: [], averageRating: null, totalReviewCount: 0 };
+  }
+}
+
 module.exports = {
   fetchAccounts,
   fetchLocations,
@@ -460,5 +515,6 @@ module.exports = {
   delegateManagerRole,
   listAdmins,
   fetchLocalPosts,
-  createLocalPost
+  createLocalPost,
+  fetchLocationReviews
 };

@@ -55,6 +55,93 @@ const MOCK_BUSINESSES = [
         searchViews: 328,
         actionsTaken: 19
       }
+    ],
+    reviews: [
+      {
+        id: 'rev_101',
+        reviewerName: 'Aarav Mehta',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
+        starRating: 5,
+        createTime: new Date(Date.now() - 1 * 86400000).toISOString(), // 1 day ago
+        comment: 'Outstanding experience! Dr. Miller and the hygienist were incredibly gentle and explained every procedure thoroughly. The clinic is spotless and state-of-the-art.',
+        reply: {
+          comment: 'Thank you so much Aarav! We are delighted to hear you had a comfortable visit. Looking forward to keeping your smile bright and healthy!',
+          updateTime: new Date(Date.now() - 1 * 86400000 + 7200000).toISOString()
+        }
+      },
+      {
+        id: 'rev_102',
+        reviewerName: 'Sneha Patel',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
+        starRating: 5,
+        createTime: new Date(Date.now() - 3 * 86400000).toISOString(), // 3 days ago
+        comment: 'Had an emergency dental issue on Saturday and they accommodated me immediately. Painless treatment and very transparent pricing with zero surprises.',
+        reply: {
+          comment: 'We are glad we could help you promptly, Sneha! Thank you for trusting SmileCraft Dental during an emergency.',
+          updateTime: new Date(Date.now() - 3 * 86400000 + 10800000).toISOString()
+        }
+      },
+      {
+        id: 'rev_103',
+        reviewerName: 'Vikram Malhotra',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&auto=format&fit=crop&q=80',
+        starRating: 5,
+        createTime: new Date(Date.now() - 5 * 86400000).toISOString(), // 5 days ago
+        comment: 'Completed my Invisalign treatment here. The results exceeded my expectations! Staff is warm, professional, and always punctual with appointments.',
+        reply: {
+          comment: 'Congratulations on your new smile Vikram! It was truly a pleasure working with you throughout your orthodontic journey.',
+          updateTime: new Date(Date.now() - 5 * 86400000 + 14400000).toISOString()
+        }
+      },
+      {
+        id: 'rev_104',
+        reviewerName: 'Ananya Sharma',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+        starRating: 5,
+        createTime: new Date(Date.now() - 9 * 86400000).toISOString(), // 9 days ago
+        comment: 'Best dental clinic in midtown! Routine cleanings are quick, comfortable, and they use modern digital imaging instead of uncomfortable impressions.',
+        reply: {
+          comment: 'Thank you for the wonderful feedback Ananya! We invest in modern digital dentistry to keep our patients as comfortable as possible.',
+          updateTime: new Date(Date.now() - 9 * 86400000 + 18000000).toISOString()
+        }
+      },
+      {
+        id: 'rev_105',
+        reviewerName: 'Rohan Gupta',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
+        starRating: 4,
+        createTime: new Date(Date.now() - 13 * 86400000).toISOString(), // 13 days ago
+        comment: 'Very professional doctors and courteous reception. Wait time was about 10 minutes past appointment time, but the doctor spent plenty of time answering all my questions.',
+        reply: {
+          comment: 'Thank you for your constructive review Rohan! We apologize for the brief wait and appreciate your appreciation of our personalized care.',
+          updateTime: new Date(Date.now() - 13 * 86400000 + 7200000).toISOString()
+        }
+      },
+      // Additional reviews to populate 15d and 30d review velocities accurately
+      {
+        id: 'rev_106',
+        reviewerName: 'Kavita Das',
+        starRating: 5,
+        createTime: new Date(Date.now() - 17 * 86400000).toISOString(),
+        comment: 'Gentle and caring team.',
+        reply: null
+      },
+      {
+        id: 'rev_107',
+        reviewerName: 'Amit Trivedi',
+        starRating: 5,
+        createTime: new Date(Date.now() - 22 * 86400000).toISOString(),
+        comment: 'Excellent clinic environment and hygiene.',
+        reply: null
+      },
+      {
+        id: 'rev_108',
+        reviewerName: 'Deepak Joshi',
+        starRating: 5,
+        createTime: new Date(Date.now() - 27 * 86400000).toISOString(),
+        comment: 'Highly recommended for dental implants.',
+        reply: null
+      }
     ]
   },
   {
@@ -108,6 +195,68 @@ const MOCK_BUSINESSES = [
         mediaUrl: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=600&auto=format&fit=crop&q=80',
         searchViews: 654,
         actionsTaken: 43
+      }
+    ],
+    reviews: [
+      {
+        id: 'rev_201',
+        reviewerName: 'Marcus Chen',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
+        starRating: 5,
+        createTime: new Date(Date.now() - 2 * 86400000).toISOString(),
+        comment: 'Best sourdough pizza crust in lower Manhattan! The hot honey pepperoni with truffle oil was extraordinary. Great craft beer on draft.',
+        reply: {
+          comment: 'Cheers Marcus! So glad you enjoyed the hot honey pepperoni. See you again soon for happy hour!',
+          updateTime: new Date(Date.now() - 2 * 86400000 + 3600000).toISOString()
+        }
+      },
+      {
+        id: 'rev_202',
+        reviewerName: 'Pooja Iyer',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
+        starRating: 5,
+        createTime: new Date(Date.now() - 4 * 86400000).toISOString(),
+        comment: 'Hosted our team dinner here on Thursday night. Exceptional outdoor seating ambiance and the burrata salad is a must-try.',
+        reply: {
+          comment: 'Thank you Pooja! It was a delight hosting your team at Urban Crust. Cheers to many more celebrations!',
+          updateTime: new Date(Date.now() - 4 * 86400000 + 7200000).toISOString()
+        }
+      },
+      {
+        id: 'rev_203',
+        reviewerName: 'David Miller',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
+        starRating: 4,
+        createTime: new Date(Date.now() - 8 * 86400000).toISOString(),
+        comment: 'Wood-fired pizza was crispy and delicious. It was busy so drinks took a few extra minutes, but our server was very attentive and made up for it.',
+        reply: {
+          comment: 'Thanks for the honest feedback David! We appreciate your patience during prime rush and are thrilled you loved the pizza.',
+          updateTime: new Date(Date.now() - 8 * 86400000 + 10800000).toISOString()
+        }
+      },
+      {
+        id: 'rev_204',
+        reviewerName: 'Elena Rostova',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+        starRating: 5,
+        createTime: new Date(Date.now() - 12 * 86400000).toISOString(),
+        comment: 'The gluten-free crust is unbelievable—hands down the best in NYC! Even my non-GF friends couldn’t tell the difference.',
+        reply: {
+          comment: 'That is the highest compliment Elena! We spent months perfecting our gluten-free sourdough recipe. Thank you!',
+          updateTime: new Date(Date.now() - 12 * 86400000 + 14400000).toISOString()
+        }
+      },
+      {
+        id: 'rev_205',
+        reviewerName: 'Kabir Singhania',
+        reviewerPhoto: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&auto=format&fit=crop&q=80',
+        starRating: 5,
+        createTime: new Date(Date.now() - 16 * 86400000).toISOString(),
+        comment: 'Authentic Neapolitan technique with top quality mozzarella and San Marzano tomatoes. Don’t miss the garlic truffle knots.',
+        reply: {
+          comment: 'Thank you Kabir! We source our ingredients directly to maintain authentic flavor. Looking forward to your next visit!',
+          updateTime: new Date(Date.now() - 16 * 86400000 + 18000000).toISOString()
+        }
       }
     ]
   }

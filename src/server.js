@@ -587,6 +587,101 @@ const requestHandler = async (req, res) => {
       });
     }
 
+    // 9d. GMB Customer Reviews & Rating Velocity
+    if (pathname === '/api/gmb/reviews' && method === 'GET') {
+      const user = getAuthUser(req);
+      if (!user) {
+        return sendJson(res, 401, { error: 'Not authenticated' });
+      }
+
+      const locationId = parsedUrl.searchParams.get('locationId') || 'loc_982741982';
+      const accountName = parsedUrl.searchParams.get('accountName') || `accounts/${user.id.replace('google_', '')}`;
+
+      let reviews = [];
+      let totalReviewCount = 0;
+      let averageRating = null;
+
+      if (user.isDemo) {
+        const biz = mockData.MOCK_BUSINESSES.find(b => b.locationId === locationId) || mockData.MOCK_BUSINESSES[0];
+        reviews = biz.reviews || [];
+        totalReviewCount = biz.reviewCount || reviews.length;
+        averageRating = biz.rating || 4.9;
+      } else {
+        // Live Google Business Profile Reviews API call
+        try {
+          let accessToken = user.tokens.accessToken;
+          if (Date.now() > user.tokens.expiresAt && user.tokens.refreshToken) {
+            const refreshed = await googleAuth.refreshAccessToken(user.tokens.refreshToken);
+            accessToken = refreshed.accessToken;
+            user.tokens.accessToken = refreshed.accessToken;
+            user.tokens.expiresAt = Date.now() + (refreshed.expiresIn * 1000);
+            db.saveUser(user.id, user);
+          }
+
+          const gbpReviews = await gmbApi.fetchLocationReviews(accessToken, accountName, locationId);
+          reviews = gbpReviews.reviews || [];
+          totalReviewCount = gbpReviews.totalReviewCount;
+          averageRating = gbpReviews.averageRating;
+        } catch (err) {
+          console.error('Error fetching live reviews:', err);
+        }
+      }
+
+      // Calculate Reviews Velocity: 7 days, 15 days, 30 days
+      const now = Date.now();
+      const ms7d = 7 * 86400000;
+      const ms15d = 15 * 86400000;
+      const ms30d = 30 * 86400000;
+
+      let count7d = 0;
+      let count15d = 0;
+      let count30d = 0;
+
+      let sum7d = 0;
+      let sum15d = 0;
+      let sum30d = 0;
+
+      for (const rev of reviews) {
+        const revTime = new Date(rev.createTime).getTime();
+        const diff = now - revTime;
+        if (diff <= ms7d) {
+          count7d++;
+          sum7d += (rev.starRating || 5);
+        }
+        if (diff <= ms15d) {
+          count15d++;
+          sum15d += (rev.starRating || 5);
+        }
+        if (diff <= ms30d) {
+          count30d++;
+          sum30d += (rev.starRating || 5);
+        }
+      }
+
+      // If averageRating wasn't directly provided by API, calculate from reviews
+      if (!averageRating && reviews.length > 0) {
+        const sum = reviews.reduce((acc, r) => acc + (r.starRating || 5), 0);
+        averageRating = +(sum / reviews.length).toFixed(1);
+      }
+
+      // Latest 5 reviews
+      const sortedReviews = [...reviews].sort((a, b) => new Date(b.createTime || 0) - new Date(a.createTime || 0));
+      const latest5 = sortedReviews.slice(0, 5);
+
+      return sendJson(res, 200, {
+        totalReviewCount: totalReviewCount || reviews.length,
+        averageRating: averageRating || 0,
+        velocity: {
+          days7: { count: count7d, avgRating: count7d > 0 ? +(sum7d / count7d).toFixed(1) : (averageRating || 5.0) },
+          days15: { count: count15d, avgRating: count15d > 0 ? +(sum15d / count15d).toFixed(1) : (averageRating || 5.0) },
+          days30: { count: count30d, avgRating: count30d > 0 ? +(sum30d / count30d).toFixed(1) : (averageRating || 5.0) }
+        },
+        reviews: latest5,
+        allReviewsCount: reviews.length,
+        isDemo: Boolean(user.isDemo)
+      });
+    }
+
     // 10. Delegate Manager Role to Agency
     if (pathname === '/api/gmb/delegate-manager' && method === 'POST') {
       const user = getAuthUser(req);

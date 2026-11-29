@@ -2615,6 +2615,263 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ========================================================
+   Google Reviews & Velocity KPI Grid
+   ======================================================== */
+.review-velocity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.velocity-card {
+  background: #FFFFFF;
+  border: 1px solid #E9D5FF;
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.35rem;
+  box-shadow: 0 4px 16px rgba(76, 29, 149, 0.04);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.velocity-card:hover {
+  transform: translateY(-3px);
+  border-color: #F97316;
+  box-shadow: 0 10px 24px rgba(76, 29, 149, 0.08);
+}
+
+.velocity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.65rem;
+}
+
+.velocity-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.velocity-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+}
+
+.badge-green {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.badge-purple {
+  background: rgba(76, 29, 149, 0.1);
+  color: #4C1D95;
+  border: 1px solid rgba(76, 29, 149, 0.25);
+}
+
+.badge-orange {
+  background: rgba(249, 115, 22, 0.12);
+  color: #C2410C;
+  border: 1px solid rgba(249, 115, 22, 0.3);
+}
+
+.velocity-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.velocity-score {
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: #1E1B4B;
+  font-family: var(--font-heading);
+  line-height: 1;
+}
+
+.velocity-stars {
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+}
+
+.velocity-count {
+  font-size: 2rem;
+  font-weight: 900;
+  color: #4C1D95;
+  font-family: var(--font-heading);
+  line-height: 1;
+}
+
+.velocity-unit {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.velocity-sub {
+  font-size: 0.8rem;
+  color: #64748B;
+  font-weight: 500;
+}
+
+/* ========================================================
+   Customer Reviews List & Individual Review Cards
+   ======================================================== */
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.review-card {
+  background: #FFFFFF;
+  border: 1px solid #E9D5FF;
+  border-radius: var(--radius-md);
+  padding: 1.35rem;
+  box-shadow: 0 4px 16px rgba(76, 29, 149, 0.04);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.review-card:hover {
+  border-color: #D8B4FE;
+  box-shadow: 0 8px 24px rgba(76, 29, 149, 0.08);
+}
+
+.review-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.85rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.reviewer-info {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.reviewer-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #E9D5FF;
+}
+
+.reviewer-avatar-placeholder {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4C1D95 0%, #7C3AED 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.15rem;
+  box-shadow: 0 2px 8px rgba(76, 29, 149, 0.2);
+}
+
+.reviewer-name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #1E1B4B;
+  margin-bottom: 0.15rem;
+}
+
+.reviewer-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: #64748B;
+}
+
+.review-stars {
+  letter-spacing: 1px;
+}
+
+.review-score {
+  font-weight: 700;
+  color: #D97706;
+}
+
+.review-dot {
+  color: #CBD5E1;
+}
+
+.review-date {
+  color: #64748B;
+}
+
+.verified-google-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.review-comment-text {
+  font-size: 0.92rem;
+  color: #334155;
+  line-height: 1.55;
+  margin-bottom: 0.85rem;
+}
+
+.review-reply-box {
+  background: #FAF5FF;
+  border-left: 3px solid #7C3AED;
+  border-radius: 0 8px 8px 0;
+  padding: 0.85rem 1.15rem;
+  margin-top: 0.65rem;
+}
+
+.review-reply-box.awaiting {
+  background: #FFFBEB;
+  border-left: 3px solid #F59E0B;
+}
+
+.review-reply-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.reply-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #4C1D95;
+}
+
+.reply-date {
+  font-size: 0.72rem;
+  color: #94A3B8;
+}
+
+.review-reply-text {
+  font-size: 0.86rem;
+  color: #475569;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ========================================================
    Google Posts Grid & Cards (Medium Tiles Format - Full Image Visible)
    ======================================================== */
 .posts-grid {
