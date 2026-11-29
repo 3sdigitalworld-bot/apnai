@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%234C1D95'><path d='M12 2L2 19h20L12 2zm0 3.5L18.5 17H5.5L12 5.5zM11 10v4h2v-4h-2zm0 5v2h2v-2h-2z'/></svg>">
+  <link rel="icon" type="image/png" href="/images/logo_light_background.png">
 </head>
 <body class="dashboard-layout">
 
@@ -18,8 +18,8 @@
   <nav class="dashboard-nav">
     <div class="nav-container">
       <div class="nav-left">
-        <a href="/" class="brand-logo">
-          <div class="brand-icon">A</div>
+        <a href="/" class="brand-logo" aria-label="Apna Business AI">
+          <img src="/images/logo_light_background.png" alt="Apna Business AI" class="brand-logo-img">
           <span>Apna Business AI</span>
         </a>
 
@@ -55,7 +55,7 @@
     <div class="dash-hero-header">
       <div class="dash-hero-left">
         <div class="pill-badge hero-pill" style="margin-bottom: 0.65rem;">
-          🚀 Powered by Official Google Business Profile APIs
+          🚀 Powered by India's Own AI
         </div>
         <h1 class="dash-hero-title">
           Google Business Profile <span class="dash-highlight">Growth &amp; Performance</span>
@@ -86,7 +86,7 @@
             <span id="delegation-badge" class="status-badge pending">🟡 Checking Status...</span>
           </div>
           <p class="delegation-desc">
-            Agency Designated Manager: <strong id="agency-email-display">vandanatewari83@gmail.com</strong>.<br>
+            Agency Designated Manager: <strong id="agency-email-display">Apna Business AI</strong>.<br>
             Granting managerial role gives your agency partner official permissions to optimize your profile, publish posts, and track insights while you retain full primary ownership.
           </p>
         </div>
@@ -315,9 +315,15 @@
     <div class="content-box" style="margin-bottom: 2.5rem;">
       <div class="box-header">
         <div class="box-title">
-          <span>📢</span> Google Business Posts & Updates
+          <span>📢</span> Google Business Listing Posts &amp; Updates
         </div>
         <div class="box-controls">
+          <div class="filter-btn-group" id="posts-type-filters">
+            <button class="filter-btn active" data-post-filter="all">All Posts</button>
+            <button class="filter-btn" data-post-filter="OFFER">Offers</button>
+            <button class="filter-btn" data-post-filter="STANDARD">Updates</button>
+            <button class="filter-btn" data-post-filter="EVENT">Events</button>
+          </div>
           <span id="posts-count-badge" class="pill-badge" style="margin-bottom: 0; padding: 0.2rem 0.6rem; font-size: 0.75rem;">
             Loading posts...
           </span>
@@ -325,6 +331,28 @@
       </div>
 
       <div class="box-body">
+        <!-- Agency Managed Live Posts Info Card -->
+        <div class="posts-info-banner" style="background: linear-gradient(135deg, rgba(76, 29, 149, 0.05) 0%, rgba(249, 115, 22, 0.08) 100%); border: 1px solid #E9D5FF; border-radius: var(--radius-md); padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+          <div style="display: flex; align-items: center; gap: 0.85rem;">
+            <div style="width: 42px; height: 42px; border-radius: 10px; background: rgba(76, 29, 149, 0.1); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #4C1D95; flex-shrink: 0;">
+              ✨
+            </div>
+            <div>
+              <div style="font-weight: 700; color: #1E1B4B; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span>Managed &amp; Published by Apna Business AI</span>
+                <span class="pill-badge" style="margin: 0; padding: 0.15rem 0.5rem; font-size: 0.7rem; background: rgba(16, 185, 129, 0.15); color: #047857; border: 1px solid rgba(16, 185, 129, 0.35);">Automated Syndication</span>
+              </div>
+              <p style="font-size: 0.82rem; color: #64748B; margin-top: 0.2rem; margin-bottom: 0;">
+                All high-converting promotional offers, seasonal discounts, and customer updates published to your Google Business Profile listing appear here in real-time.
+              </p>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; background: #FFFFFF; border: 1px solid #D8B4FE; padding: 0.35rem 0.75rem; border-radius: 9999px; box-shadow: 0 2px 6px rgba(76, 29, 149, 0.06);">
+            <span class="sync-pulse"></span>
+            <span style="font-size: 0.78rem; font-weight: 700; color: #4C1D95;">Live on Google Maps</span>
+          </div>
+        </div>
+
         <div id="posts-grid" class="posts-grid">
           <!-- Dynamically populated -->
         </div>
@@ -342,15 +370,15 @@
       <div class="footer-grid">
         <!-- Col 1: Brand & Identity -->
         <div class="footer-col brand-col">
-          <a href="/" class="brand-logo footer-brand">
-            <div class="brand-icon">A</div>
+          <a href="/" class="brand-logo footer-brand" aria-label="Apna Business AI">
+            <img src="/images/logo_dark_background.png" alt="Apna Business AI" class="brand-logo-img footer-logo-img">
             <span>Apna Business AI</span>
           </a>
           <p class="footer-tagline">
             India's Own AI-powered local business growth engine. Transforming local Google searches into loyal, paying customers on autopilot.
           </p>
           <div class="footer-badges">
-            <span class="footer-badge">🚀 Powered by Official Google Business Profile APIs</span>
+            <span class="footer-badge">🚀 Powered by India's Own AI</span>
             <span class="footer-badge">🇮🇳 Specially Designed for Indian Business Owners</span>
             <span class="footer-badge">🔒 100% Safe Managerial Access</span>
           </div>

@@ -126,6 +126,13 @@ assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-gmb-posts
 assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-social-media.png')));
 assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-profile-optimization.png')));
 assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'feature-competitor-research.png')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'logo_light_background.png')));
+assert(fs.existsSync(path.join(__dirname, 'public', 'images', 'logo_dark_background.png')));
+assert(indexHtml.includes('logo_light_background.png'));
+assert(indexHtml.includes('logo_dark_background.png'));
+assert(dashboardHtml.includes('logo_light_background.png'));
+assert(dashboardHtml.includes('logo_dark_background.png'));
+assert(css.includes('.brand-logo-img'));
 assert(indexHtml.includes('hero-seo-growth-dashboard.png'));
 assert(indexHtml.includes('feature-social-media.png'));
 assert(indexHtml.includes('feature-gmb-posts.png'));
@@ -143,11 +150,28 @@ assert(js.includes('renderDelegationCard'));
 assert(js.includes('renderPosts'));
 console.log('   ✅ All frontend assets, templates, and scripts verified.');
 
-// 6. Test Local Posts
-console.log('6. Verifying Local Posts module...');
+// 6. Test Local Posts & Database Sync
+console.log('6. Verifying Local Posts module and DB sync...');
 assert(Array.isArray(biz1.posts));
 assert(biz1.posts.length >= 1);
 assert.strictEqual(typeof gmbApi.fetchLocalPosts, 'function');
-console.log('   ✅ Local posts data structure and API client verified.');
+assert.strictEqual(typeof gmbApi.createLocalPost, 'function');
+
+// Test DB Post Persistence
+const testPost = {
+  summary: 'Special Festival Offer: 20% off all consultations this week!',
+  topicType: 'OFFER',
+  actionType: 'BOOK',
+  url: 'https://example.com/book',
+  couponCode: 'FESTIVE20'
+};
+const addedPosts = db.addLocationPost('loc_test_posts', testPost);
+assert(addedPosts.length >= 1);
+assert.strictEqual(addedPosts[0].couponCode, 'FESTIVE20');
+
+const fetchedLocPosts = db.getLocationPosts('loc_test_posts');
+assert.strictEqual(fetchedLocPosts.length, addedPosts.length);
+assert.strictEqual(fetchedLocPosts[0].topicType, 'OFFER');
+console.log('   ✅ Local posts data structure, createLocalPost API, and DB sync verified.');
 
 console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');

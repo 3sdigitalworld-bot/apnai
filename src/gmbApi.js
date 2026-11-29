@@ -399,6 +399,59 @@ async function fetchLocalPosts(accessToken, accountName, locationIdOrName) {
   }
 }
 
+/**
+ * 8. Create a Local Post on Google Business Profile
+ * Publishes an update, offer, or event directly to Google Search & Maps
+ */
+async function createLocalPost(accessToken, accountName, locationIdOrName, postPayload) {
+  const cleanLocId = locationIdOrName.replace(/^locations\//, '');
+  const cleanAccount = accountName.startsWith('accounts/') ? accountName : `accounts/${accountName}`;
+  const url = `https://mybusiness.googleapis.com/v4/${cleanAccount}/locations/${cleanLocId}/localPosts`;
+
+  const body = {
+    languageCode: postPayload.languageCode || 'en-US',
+    summary: postPayload.summary || '',
+    topicType: postPayload.topicType || 'STANDARD'
+  };
+
+  if (postPayload.actionType && postPayload.actionType !== 'NONE') {
+    body.callToAction = {
+      actionType: postPayload.actionType,
+      url: postPayload.url || ''
+    };
+  }
+
+  if (postPayload.mediaUrl) {
+    body.media = [{
+      mediaFormat: 'PHOTO',
+      sourceUrl: postPayload.mediaUrl
+    }];
+  }
+
+  if (postPayload.topicType === 'OFFER' && postPayload.couponCode) {
+    body.offer = {
+      couponCode: postPayload.couponCode,
+      redeemOnlineUrl: postPayload.url || ''
+    };
+  }
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`Google Post Creation Error (${res.status}): ${err.error?.message || res.statusText}`);
+  }
+
+  return await res.json();
+}
+
 module.exports = {
   fetchAccounts,
   fetchLocations,
@@ -406,5 +459,6 @@ module.exports = {
   fetchSearchKeywords,
   delegateManagerRole,
   listAdmins,
-  fetchLocalPosts
+  fetchLocalPosts,
+  createLocalPost
 };

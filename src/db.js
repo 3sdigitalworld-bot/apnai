@@ -9,7 +9,8 @@ const DB_PATH = process.env.VERCEL
 let memoryDb = {
   users: {},
   sessions: {},
-  delegations: {}
+  delegations: {},
+  locationPosts: {}
 };
 
 // Ensure database file exists
@@ -105,5 +106,34 @@ module.exports = {
   getDelegation(locationId) {
     const db = readDb();
     return db.delegations[locationId] || null;
+  },
+
+  getLocationPosts(locationId) {
+    const db = readDb();
+    return (db.locationPosts && db.locationPosts[locationId]) || [];
+  },
+
+  saveLocationPosts(locationId, posts) {
+    const db = readDb();
+    if (!db.locationPosts) db.locationPosts = {};
+    db.locationPosts[locationId] = Array.isArray(posts) ? posts : [];
+    writeDb(db);
+    return db.locationPosts[locationId];
+  },
+
+  addLocationPost(locationId, post) {
+    const db = readDb();
+    if (!db.locationPosts) db.locationPosts = {};
+    if (!Array.isArray(db.locationPosts[locationId])) {
+      db.locationPosts[locationId] = [];
+    }
+    // Prepend so latest post appears first
+    db.locationPosts[locationId].unshift({
+      ...post,
+      id: post.id || `post_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+      createTime: post.createTime || new Date().toISOString()
+    });
+    writeDb(db);
+    return db.locationPosts[locationId];
   }
 };

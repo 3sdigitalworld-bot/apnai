@@ -122,7 +122,27 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--secondary);
 }
 
-.brand-logo:hover .brand-icon {
+.brand-logo-img {
+  height: 44px;
+  width: auto;
+  max-height: 48px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.brand-logo:hover .brand-logo-img {
+  transform: scale(1.06);
+}
+
+.footer-logo-img {
+  height: 46px;
+  width: auto;
+  max-height: 50px;
+}
+
+.brand-icon {
   width: 42px;
   height: 42px;
   background: var(--grad-primary);
@@ -137,6 +157,10 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 4px 16px rgba(76, 29, 149, 0.25);
   flex-shrink: 0;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+
+.brand-logo:hover .brand-icon {
+  transform: scale(1.05);
 }
 
 .hero-content {
@@ -1467,6 +1491,21 @@ h1, h2, h3, h4, h5, h6 {
 .footer-brand {
   margin-bottom: 1.15rem;
   display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  color: #FFFFFF;
+}
+
+.footer-brand span {
+  color: #FFFFFF;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(1.2rem, 3vw, 1.4rem);
+  letter-spacing: -0.02em;
+}
+
+.footer-brand:hover span {
+  color: var(--secondary);
 }
 
 .footer-tagline {
