@@ -444,8 +444,11 @@ function renderPosts() {
     const topicLabel = post.topicType === 'OFFER' ? '🏷️ Special Offer' : (post.topicType === 'EVENT' ? '📅 Event' : '📢 What\'s New');
 
     const imageHtml = post.mediaUrl 
-      ? `<img class="post-media" src="${escapeHtml(post.mediaUrl)}" alt="Post image" onerror="this.style.display='none'">`
-      : `<div class="post-media" style="display:flex;align-items:center;justify-content:center;font-size:2rem;background:#FAF5FF;color:#4C1D95;border-bottom:1px solid #E9D5FF;">📢</div>`;
+      ? `<div class="post-media-container">
+           <img class="post-media-blur" src="${escapeHtml(post.mediaUrl)}" alt="" aria-hidden="true">
+           <img class="post-media" src="${escapeHtml(post.mediaUrl)}" alt="Post creative" onerror="this.parentElement.style.display='none'">
+         </div>`
+      : `<div class="post-media-placeholder"><span style="font-size: 2.2rem;">📢</span></div>`;
 
     const ctaLabel = formatCta(post.actionType);
     const ctaBtn = post.url 
@@ -456,8 +459,21 @@ function renderPosts() {
       ? `<div class="post-coupon-box"><span>🎟️ Coupon Code:</span> <strong>${escapeHtml(post.couponCode)}</strong></div>`
       : '';
 
-    const views = post.searchViews || Math.floor(Math.random() * 80) + 120;
-    const clicks = post.actionsTaken || Math.floor(Math.random() * 12) + 4;
+    // Honest metric display: In live Google account shows verified Google metrics; in demo shows demo tag
+    const isDemo = Boolean(state.user?.isDemo);
+    let statsHtml = '';
+    if (typeof post.searchViews === 'number') {
+      const viewsTag = isDemo ? `👁️ ${post.searchViews} views (Demo)` : `👁️ ${post.searchViews} views`;
+      const clicksTag = isDemo ? `👆 ${post.actionsTaken || 0} clicks (Demo)` : `👆 ${post.actionsTaken || 0} clicks`;
+      statsHtml = `<div class="post-stats" title="${isDemo ? 'Simulated benchmark data for demo profile' : 'Official Google Business Profile Insights'}">
+        <span>${viewsTag}</span>
+        <span>${clicksTag}</span>
+      </div>`;
+    } else {
+      statsHtml = `<div class="post-stats">
+        <span style="font-size: 0.74rem; color: #10b981; font-weight: 600;">● Active on Google Search</span>
+      </div>`;
+    }
 
     return `
       <div class="post-card">
@@ -478,10 +494,7 @@ function renderPosts() {
           <p class="post-summary">${escapeHtml(post.summary)}</p>
           ${couponHtml}
           <div class="post-footer">
-            <div class="post-stats">
-              <span>👁️ ${views} views</span>
-              <span>👆 ${clicks} clicks</span>
-            </div>
+            ${statsHtml}
             ${ctaBtn}
           </div>
         </div>

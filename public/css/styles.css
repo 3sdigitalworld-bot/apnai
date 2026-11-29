@@ -2615,12 +2615,13 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ========================================================
-   Google Posts Grid & Cards
+   Google Posts Grid & Cards (Medium Tiles Format - Full Image Visible)
    ======================================================== */
 .posts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 360px));
   gap: 1.5rem;
+  justify-content: start;
 }
 
 .post-card {
@@ -2631,25 +2632,66 @@ h1, h2, h3, h4, h5, h6 {
   display: flex;
   flex-direction: column;
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 4px 16px rgba(76, 29, 149, 0.05);
+  position: relative;
 }
 
 .post-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-4px);
   border-color: #F97316;
   box-shadow: 0 14px 30px rgba(76, 29, 149, 0.1);
 }
 
-.post-media {
+/* Medium Tile Media Container - Full Image Visible without Cropping */
+.post-media-container {
   width: 100%;
-  height: 180px;
+  height: 220px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #FAF5FF 0%, #F1F5F9 100%);
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.post-media-blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  background-color: #FAF5FF;
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: blur(14px) brightness(0.92);
+  opacity: 0.35;
+  transform: scale(1.15);
+  pointer-events: none;
+}
+
+.post-media {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  max-height: 212px;
+  width: auto;
+  height: auto;
+  object-fit: contain; /* 100% Full image visible! Never cropped */
+  display: block;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 4px;
 }
 
 .post-card:hover .post-media {
-  transform: scale(1.05);
+  transform: scale(1.03);
+}
+
+.post-media-placeholder {
+  width: 100%;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(76, 29, 149, 0.04) 0%, rgba(249, 115, 22, 0.06) 100%);
+  border-bottom: 1px solid #E9D5FF;
 }
 
 .post-body {
@@ -3046,14 +3088,18 @@ h1, h2, h3, h4, h5, h6 {
     font-size: 0.82rem;
   }
 
-  /* Google Posts Feed */
+  /* Google Posts Feed (Medium Tiles on Mobile) */
   .posts-grid {
     grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: 1.25rem;
+  }
+
+  .post-media-container {
+    height: 200px;
   }
 
   .post-media {
-    height: 160px;
+    max-height: 192px;
   }
 
   /* Mobile Toast Notifications */
