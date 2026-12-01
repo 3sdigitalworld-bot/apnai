@@ -188,4 +188,20 @@ assert(css.includes('.review-velocity-grid'));
 assert(css.includes('.review-card'));
 console.log('   ✅ Reviews module, 5 latest reviews with replies, and velocity grid verified.');
 
+// 8. Test Package Glimpse, 3-Tier Pricing & Comparison Matrix
+console.log('8. Verifying Package Glimpse & 3-Tier Pricing Matrix...');
+assert(indexHtml.includes('package-glimpse-section'));
+assert(indexHtml.includes('href="#pricing-section"'));
+assert(indexHtml.includes('package-comparison'));
+assert(indexHtml.includes('799'));
+assert(indexHtml.includes('7,200'));
+assert(indexHtml.includes('14,000'));
+assert(indexHtml.includes('6 Month Plan'));
+assert(indexHtml.includes('1 Year Plan'));
+assert(indexHtml.includes('10x Growth'));
+assert(indexHtml.includes('Website creation included'));
+assert(css.includes('.package-glimpse-section'));
+assert(css.includes('.comparison-table'));
+console.log('   ✅ Package glimpse, 3-plan grid, and comparison table verified.');
+
 console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');

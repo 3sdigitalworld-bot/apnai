@@ -1051,8 +1051,8 @@ h1, h2, h3, h4, h5, h6 {
 
 .pricing-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 2rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
   align-items: stretch;
 }
 
@@ -1148,9 +1148,9 @@ h1, h2, h3, h4, h5, h6 {
 
 .pricing-effective-rate {
   display: inline-block;
-  background: rgba(16, 185, 129, 0.15);
+  background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.35);
-  color: #34d399;
+  color: #047857;
   font-size: 0.85rem;
   font-weight: 700;
   padding: 0.25rem 0.7rem;
@@ -1284,8 +1284,423 @@ h1, h2, h3, h4, h5, h6 {
   transform: translateY(-2px);
 }
 
-@media (max-width: 860px) {
-  .pricing-grid {
+.pricing-card.best-value {
+  border: 2px solid #4C1D95;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAF5FF 100%);
+  box-shadow: 0 10px 30px rgba(76, 29, 149, 0.08);
+}
+
+.pricing-badge-best {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  background: linear-gradient(135deg, #4C1D95, #7C3AED);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  box-shadow: 0 2px 10px rgba(76, 29, 149, 0.35);
+  text-transform: uppercase;
+}
+
+.pricing-btn.value-btn {
+  background: linear-gradient(135deg, #4C1D95, #6D28D9);
+  color: #FFFFFF;
+  border: none;
+  box-shadow: 0 4px 18px rgba(76, 29, 149, 0.3);
+}
+
+.pricing-btn.value-btn:hover {
+  background: linear-gradient(135deg, #3B0764, #5B21B6);
+  color: #FFFFFF;
+  box-shadow: 0 8px 25px rgba(76, 29, 149, 0.42);
+  transform: translateY(-2px);
+}
+
+/* ========================================================
+   Package Glimpse Strip (Quick Preview Linking to Pricing Tab)
+   ======================================================== */
+.package-glimpse-section {
+  max-width: 1150px;
+  margin: 0 auto 3.5rem auto;
+  padding: 0 1.25rem;
+  width: 100%;
+  text-align: left;
+}
+
+.glimpse-wrapper {
+  background: #FFFFFF;
+  border: 1px solid #E9D5FF;
+  border-radius: var(--radius-card);
+  padding: clamp(1.35rem, 3vw, 2rem);
+  box-shadow: 0 10px 32px rgba(76, 29, 149, 0.06);
+}
+
+.glimpse-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.glimpse-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(76, 29, 149, 0.08);
+  border: 1px solid #D8B4FE;
+  color: #4C1D95;
+  padding: 0.28rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+}
+
+.glimpse-title {
+  font-size: clamp(1.25rem, 2.5vw, 1.6rem);
+  font-weight: 850;
+  color: #1E1B4B;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.glimpse-all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #F97316;
+  text-decoration: none;
+  padding: 0.45rem 0.95rem;
+  border-radius: 9999px;
+  background: rgba(249, 115, 22, 0.1);
+  border: 1px solid rgba(249, 115, 22, 0.3);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.glimpse-all-link:hover {
+  background: #F97316;
+  color: #FFFFFF;
+  transform: translateY(-2px);
+}
+
+.glimpse-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.15rem;
+}
+
+.glimpse-card {
+  background: #FAF5FF;
+  border: 1px solid #E9D5FF;
+  border-radius: var(--radius-md);
+  padding: 1.2rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glimpse-card:hover {
+  transform: translateY(-4px);
+  border-color: #F97316;
+  box-shadow: 0 10px 24px rgba(76, 29, 149, 0.08);
+}
+
+.glimpse-card.popular {
+  background: #FFFFFF;
+  border: 2px solid #7C3AED;
+  box-shadow: 0 6px 20px rgba(76, 29, 149, 0.08);
+}
+
+.glimpse-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.glimpse-plan-name {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #1E1B4B;
+}
+
+.glimpse-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.glimpse-badge.starter {
+  background: rgba(76, 29, 149, 0.1);
+  color: #4C1D95;
+}
+
+.glimpse-badge.pro {
+  background: #F97316;
+  color: #FFFFFF;
+}
+
+.glimpse-badge.value {
+  background: #4C1D95;
+  color: #FFFFFF;
+}
+
+.glimpse-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin-bottom: 0.25rem;
+}
+
+.glimpse-price-main {
+  font-family: var(--font-heading);
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: #1E1B4B;
+}
+
+.glimpse-price-period {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.glimpse-price-eq {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #047857;
+  margin-bottom: 0.75rem;
+}
+
+.glimpse-highlights {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.glimpse-highlights li {
+  font-size: 0.83rem;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 500;
+}
+
+.glimpse-highlights li span.g-dot {
+  color: #10b981;
+  font-weight: 900;
+}
+
+.glimpse-detail-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: #4C1D95;
+  background: #FFFFFF;
+  border: 1px solid #D8B4FE;
+  transition: all 0.2s ease;
+}
+
+.glimpse-card.popular .glimpse-detail-link {
+  background: #F97316;
+  color: #FFFFFF;
+  border-color: #F97316;
+}
+
+.glimpse-detail-link:hover {
+  background: #4C1D95;
+  color: #FFFFFF;
+  border-color: #4C1D95;
+}
+
+/* ========================================================
+   Detailed Feature Comparison Matrix Table (Under Pricing Tab)
+   ======================================================== */
+.comparison-table-card {
+  margin-top: 3rem;
+  background: #FFFFFF;
+  border: 1px solid #E9D5FF;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(76, 29, 149, 0.06);
+}
+
+.comparison-table-header {
+  padding: 1.5rem 1.75rem;
+  border-bottom: 1px solid #F3E8FF;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  background: linear-gradient(135deg, #FAF5FF 0%, #FFFFFF 100%);
+}
+
+.comparison-table-title {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 850;
+  color: #1E1B4B;
+  margin: 0;
+}
+
+.comparison-table-sub {
+  font-size: 0.88rem;
+  color: #64748B;
+  margin: 0.2rem 0 0 0;
+}
+
+.comparison-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.comparison-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.comparison-table thead th {
+  padding: 1.15rem 1.25rem;
+  background: #FAF5FF;
+  border-bottom: 2px solid #E9D5FF;
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #1E1B4B;
+  vertical-align: top;
+}
+
+.comparison-table thead th.col-pro {
+  background: rgba(249, 115, 22, 0.08);
+  border-bottom-color: #F97316;
+}
+
+.comparison-table thead th.col-3yr {
+  background: rgba(76, 29, 149, 0.07);
+  border-bottom-color: #4C1D95;
+}
+
+.th-price-sub {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #4C1D95;
+  margin-top: 0.2rem;
+}
+
+.th-eq-sub {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #047857;
+  margin-top: 0.1rem;
+}
+
+.comparison-cat-row td {
+  background: #F3E8FF;
+  color: #4C1D95;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.65rem 1.25rem;
+  border-top: 1px solid #E9D5FF;
+  border-bottom: 1px solid #E9D5FF;
+}
+
+.comparison-table tbody tr:not(.comparison-cat-row) td {
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid #F1F5F9;
+  font-size: 0.9rem;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.comparison-table tbody tr:not(.comparison-cat-row):hover td {
+  background: #FAF5FF;
+}
+
+.comparison-table tbody td.feature-name-cell {
+  font-weight: 600;
+  color: #1E1B4B;
+}
+
+.comparison-table tbody td.col-pro {
+  background: rgba(249, 115, 22, 0.025);
+  font-weight: 600;
+}
+
+.comparison-table tbody td.col-3yr {
+  background: rgba(76, 29, 149, 0.025);
+  font-weight: 600;
+}
+
+.cell-included {
+  color: #047857;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.cell-not-included {
+  color: #94A3B8;
+  font-weight: 500;
+}
+
+.cell-growth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: rgba(249, 115, 22, 0.12);
+  color: #C2410C;
+  border: 1px solid rgba(249, 115, 22, 0.3);
+}
+
+.cell-growth-badge.ultra {
+  background: rgba(76, 29, 149, 0.12);
+  color: #4C1D95;
+  border-color: rgba(76, 29, 149, 0.3);
+}
+
+@media (max-width: 980px) {
+  .pricing-grid,
+  .glimpse-grid {
     grid-template-columns: 1fr;
   }
   .pricing-title {
