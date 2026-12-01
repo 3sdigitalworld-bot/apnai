@@ -202,6 +202,12 @@ assert(indexHtml.includes('10x Growth'));
 assert(indexHtml.includes('Website creation included'));
 assert(css.includes('.package-glimpse-section'));
 assert(css.includes('.comparison-table'));
-console.log('   ✅ Package glimpse, 3-plan grid, and comparison table verified.');
+assert(css.includes('.promo-announcement-bar'));
+assert(css.includes('#FF6B00'));
+assert(indexHtml.includes('promo-whatsapp-banner'));
+assert(dashboardHtml.includes('promo-whatsapp-banner'));
+assert(indexHtml.includes('https://wa.me/916389084862?text='));
+assert(dashboardHtml.includes('https://wa.me/916389084862?text='));
+console.log('   ✅ Package glimpse, 3-plan grid, comparison table, and WhatsApp announcement bar verified.');
 
 console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');

@@ -14,39 +14,57 @@
 </head>
 <body class="dashboard-layout">
 
-  <!-- Navigation Bar -->
-  <nav class="dashboard-nav">
-    <div class="nav-container">
-      <div class="nav-left">
-        <a href="/" class="brand-logo" aria-label="Apna Business AI">
-          <img src="/images/logo_light_background.png" alt="Apna Business AI" class="brand-logo-img">
-          <span>Apna Business AI</span>
-        </a>
+  <!-- Sticky Top Announcement + Navigation Stack -->
+  <div class="sticky-top-shell">
+    <a
+      href="https://wa.me/916389084862?text=Hi%2C%20I%27m%20interested%20in%20starting%20a%20package%20or%20trying%20the%207-day%20free%20trial.%20Please%20guide%20me."
+      target="_blank"
+      rel="noopener noreferrer"
+      class="promo-announcement-bar"
+      id="promo-whatsapp-banner"
+      aria-label="Start Your Package or Get a 7-Day Free Trial — Click to WhatsApp Onboarding Manager on +91 63890 84862"
+    >
+      <span class="promo-bar-text">🚀 Start Your Package or Get a 7-Day Free Trial!</span>
+      <span class="promo-bar-cta">
+        <span class="promo-wa-dot" aria-hidden="true"></span>
+        <span>Click to WhatsApp: +91 63890 84862 (Onboarding Manager)</span>
+      </span>
+    </a>
 
-        <!-- Location Dropdown Switcher -->
-        <div class="location-selector-wrap">
-          <span style="font-size: 1rem;">📍</span>
-          <select id="location-select" class="location-select">
-            <option value="">Loading locations...</option>
-          </select>
+    <!-- Navigation Bar -->
+    <nav class="dashboard-nav">
+      <div class="nav-container">
+        <div class="nav-left">
+          <a href="/" class="brand-logo" aria-label="Apna Business AI">
+            <img src="/images/logo_light_background.png" alt="Apna Business AI" class="brand-logo-img">
+            <span>Apna Business AI</span>
+          </a>
+
+          <!-- Location Dropdown Switcher -->
+          <div class="location-selector-wrap">
+            <span style="font-size: 1rem;">📍</span>
+            <select id="location-select" class="location-select">
+              <option value="">Loading locations...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="nav-right">
+          <!-- User Badge -->
+          <div class="user-badge">
+            <img id="user-avatar" class="user-avatar" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%234C1D95'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" alt="avatar">
+            <span id="user-name" class="user-name">Loading User...</span>
+            <span id="user-demo-pill" class="pill-badge" style="margin: 0; padding: 0.2rem 0.6rem; font-size: 0.74rem; font-weight: 700; background: rgba(76, 29, 149, 0.1); color: #4C1D95; border: 1px solid #D8B4FE;">Demo Sandbox</span>
+          </div>
+
+          <!-- Logout Button -->
+          <button id="btn-logout" class="btn btn-sm" style="background: transparent; border: 1px solid var(--border); color: var(--text-muted);">
+            Sign Out
+          </button>
         </div>
       </div>
-
-      <div class="nav-right">
-        <!-- User Badge -->
-        <div class="user-badge">
-          <img id="user-avatar" class="user-avatar" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%234C1D95'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" alt="avatar">
-          <span id="user-name" class="user-name">Loading User...</span>
-          <span id="user-demo-pill" class="pill-badge" style="margin: 0; padding: 0.2rem 0.6rem; font-size: 0.74rem; font-weight: 700; background: rgba(76, 29, 149, 0.1); color: #4C1D95; border: 1px solid #D8B4FE;">Demo Sandbox</span>
-        </div>
-
-        <!-- Logout Button -->
-        <button id="btn-logout" class="btn btn-sm" style="background: transparent; border: 1px solid var(--border); color: var(--text-muted);">
-          Sign Out
-        </button>
-      </div>
-    </div>
-  </nav>
+    </nav>
+  </div>
 
   <!-- Main Container -->
   <main class="dashboard-container">

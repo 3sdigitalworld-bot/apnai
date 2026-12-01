@@ -58,6 +58,10 @@
   padding: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   font-family: var(--font-body);
   background-color: var(--bg-main);
@@ -65,8 +69,13 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
+}
+
+section[id],
+div[id] {
+  scroll-margin-top: 135px;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -84,7 +93,7 @@ h1, h2, h3, h4, h5, h6 {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  overflow-x: hidden;
+  overflow-x: clip;
   background: 
     radial-gradient(circle at 50% 0%, rgba(76, 29, 149, 0.08) 0%, rgba(124, 58, 237, 0.05) 35%, transparent 70%),
     radial-gradient(circle at 10% 20%, rgba(249, 115, 22, 0.05) 0%, transparent 40%),
@@ -2330,10 +2339,9 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .dashboard-nav {
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid #E9D5FF;
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 50;
   backdrop-filter: blur(18px);
   box-shadow: 0 2px 10px rgba(76, 29, 149, 0.04);
@@ -3826,11 +3834,144 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ========================================================
+   Sticky Top Shell + Vibrant Orange Promotional Announcement Bar
+   ======================================================== */
+.sticky-top-shell {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  width: 100%;
+}
+
+.promo-announcement-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 0.6rem 1.25rem;
+  background: #FF6B00;
+  color: #FFFFFF !important;
+  text-decoration: none;
+  font-family: var(--font-heading);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 2px 10px rgba(255, 107, 0, 0.28);
+  transition: background-color 0.25s ease;
+  cursor: pointer;
+}
+
+.promo-announcement-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -45%;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.22) 50%, transparent 100%);
+  transform: skewX(-20deg);
+  animation: promoSheen 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes promoSheen {
+  0%, 60% {
+    left: -45%;
+  }
+  100% {
+    left: 125%;
+  }
+}
+
+.promo-announcement-bar:hover {
+  background: #E85D00;
+  color: #FFFFFF !important;
+}
+
+.promo-bar-text {
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #FFFFFF;
+}
+
+.promo-bar-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: #FFFFFF;
+  padding: 0.25rem 0.78rem;
+  border-radius: 9999px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.promo-announcement-bar:hover .promo-bar-cta {
+  background: #FFFFFF;
+  color: #C2410C;
+  transform: translateY(-1px);
+}
+
+.promo-wa-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #25D366;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+  flex-shrink: 0;
+  animation: promoWaPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes promoWaPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.28);
+    opacity: 0.82;
+  }
+}
+
+@media (max-width: 768px) {
+  .promo-announcement-bar {
+    padding: 0.52rem 0.75rem;
+    gap: 0.35rem 0.6rem;
+    font-size: 0.82rem;
+  }
+
+  .promo-bar-cta {
+    font-size: 0.78rem;
+    padding: 0.22rem 0.65rem;
+  }
+
+  section[id],
+  div[id] {
+    scroll-margin-top: 155px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-announcement-bar::after,
+  .promo-wa-dot {
+    animation: none;
+  }
+}
+
+/* ========================================================
    Sticky Header & Navigation (Section 7 & 8)
    ======================================================== */
 .landing-header-wrap {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 100;
   background: #FFFFFF;
   border-bottom: 1px solid var(--border);
