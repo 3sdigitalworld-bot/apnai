@@ -208,6 +208,9 @@ assert(indexHtml.includes('promo-whatsapp-banner'));
 assert(dashboardHtml.includes('promo-whatsapp-banner'));
 assert(indexHtml.includes('https://wa.me/916389084862?text='));
 assert(dashboardHtml.includes('https://wa.me/916389084862?text='));
-console.log('   ✅ Package glimpse, 3-plan grid, comparison table, and WhatsApp announcement bar verified.');
+const gmbApiSource = fs.readFileSync(path.join(__dirname, 'src', 'gmbApi.js'), 'utf8');
+assert(gmbApiSource.includes('${GBP_ACCOUNT_MGT_BASE}/locations/${cleanLocId}/admins'));
+assert(!gmbApiSource.includes('${GBP_INFO_BASE}/locations/${cleanLocId}/admins'));
+console.log('   ✅ Package glimpse, 3-plan grid, comparison table, WhatsApp announcement bar, and Account Management API admin endpoint verified.');
 
 console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');

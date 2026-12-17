@@ -266,8 +266,8 @@ async function fetchSearchKeywords(accessToken, locationName, months = 6) {
 
 /**
  * 5. Grant / Invite Agency Manager to the User's Google Business Profile
- * For individual locations, Google allows adding admins directly via:
- * POST https://mybusinessbusinessinformation.googleapis.com/v1/locations/{locationId}/admins
+ * Uses Google My Business Account Management API:
+ * POST https://mybusinessaccountmanagement.googleapis.com/v1/locations/{locationId}/admins
  */
 async function delegateManagerRole(accessToken, locationIdOrName, agencyEmailOrId) {
   const target = agencyEmailOrId || config.AGENCY_MANAGER_EMAIL;
@@ -297,8 +297,8 @@ async function delegateManagerRole(accessToken, locationIdOrName, agencyEmailOrI
     // Continue to POST if admin check fails
   }
 
-  // 2. Add Admin to Location
-  const url = `${GBP_INFO_BASE}/locations/${cleanLocId}/admins`;
+  // 2. Add Admin to Location (Account Management API v1)
+  const url = `${GBP_ACCOUNT_MGT_BASE}/locations/${cleanLocId}/admins`;
 
   const res = await fetch(url, {
     method: 'POST',
@@ -314,7 +314,7 @@ async function delegateManagerRole(accessToken, locationIdOrName, agencyEmailOrI
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    console.error('Google Admin Creation Response:', res.status, JSON.stringify(err, null, 2));
+    console.error(`Google Admin Creation Response (${url}):`, res.status, JSON.stringify(err, null, 2));
 
     // Re-check existing admins in case Google threw a duplicate error (400 or 409)
     try {
@@ -334,7 +334,10 @@ async function delegateManagerRole(accessToken, locationIdOrName, agencyEmailOrI
     } catch (e) {}
 
     const detailMsg = err.error?.details?.[0]?.fieldViolations?.[0]?.description || err.error?.message || res.statusText;
-    throw new Error(`Manager delegation failed (${res.status}): ${detailMsg}`);
+    const hint = res.status === 404
+      ? ' (Ensure you are signed in as the Primary Owner of this location, the location is verified on Google, and the target email is a valid Google account.)'
+      : '';
+    throw new Error(`Manager delegation failed (${res.status}): ${detailMsg}${hint}`);
   }
 
   return await res.json();
@@ -345,7 +348,7 @@ async function delegateManagerRole(accessToken, locationIdOrName, agencyEmailOrI
  */
 async function listAdmins(accessToken, locationIdOrName) {
   const cleanLocId = locationIdOrName.replace(/^locations\//, '');
-  const url = `${GBP_INFO_BASE}/locations/${cleanLocId}/admins`;
+  const url = `${GBP_ACCOUNT_MGT_BASE}/locations/${cleanLocId}/admins`;
 
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${accessToken}` }
