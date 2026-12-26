@@ -117,6 +117,101 @@
       </div>
     </div>
 
+    <!-- Connected Social Channels Hub (Facebook & Instagram Separate Links) -->
+    <section class="content-box social-hub-box" id="social-connections-section" style="margin-bottom: 2.25rem;">
+      <div class="box-header">
+        <div class="box-title">
+          <span>🔗</span> Connected Social Channels
+          <span id="gmail-login-pill" class="pill-badge" style="margin: 0 0 0 0.5rem; padding: 0.2rem 0.65rem; font-size: 0.74rem; background: rgba(16, 185, 129, 0.12); color: #047857; border: 1px solid rgba(16, 185, 129, 0.35);">
+            🟢 Gmail Signed In
+          </span>
+        </div>
+        <div class="box-controls">
+          <button id="btn-open-agency-publisher" class="btn btn-sm btn-demo" style="display: none;">
+            🚀 Agency Publisher (Post to Pages)
+          </button>
+        </div>
+      </div>
+
+      <div class="box-body">
+        <p style="font-size: 0.88rem; color: #64748B; margin-top: 0; margin-bottom: 1.25rem;">
+          You are logged in with your Gmail account. Connect your <strong>Facebook Page</strong> and/or <strong>Instagram Business</strong> account separately below so Apna Business AI can fetch insights and publish posts for you.
+        </p>
+
+        <div class="social-connect-grid">
+          <!-- Facebook Connection Card -->
+          <div class="social-channel-card" id="fb-connection-card">
+            <div class="social-channel-top">
+              <div class="social-brand-wrap">
+                <div class="social-icon-badge fb-badge">f</div>
+                <div>
+                  <div class="social-channel-name">Facebook Page</div>
+                  <div class="social-channel-sub" id="fb-account-sub">Not connected yet</div>
+                </div>
+              </div>
+              <span id="fb-status-badge" class="status-badge pending">⚪ Not Connected</span>
+            </div>
+
+            <div id="fb-connected-details" class="social-connected-details" style="display: none;">
+              <div class="social-account-row">
+                <img id="fb-page-avatar" class="social-avatar" src="" alt="Facebook Page" style="display: none;">
+                <div>
+                  <div id="fb-page-name" class="social-account-title">--</div>
+                  <div id="fb-page-meta" class="social-account-meta">0 followers</div>
+                </div>
+              </div>
+              <div id="fb-page-picker-wrap" style="display: none; margin-top: 0.75rem;">
+                <label for="fb-page-select" style="font-size: 0.75rem; font-weight: 700; color: #475569; display: block; margin-bottom: 0.25rem;">Active Facebook Page</label>
+                <select id="fb-page-select" class="location-select" style="width: 100%;"></select>
+              </div>
+            </div>
+
+            <div class="social-channel-actions">
+              <button id="btn-connect-facebook" class="btn btn-sm btn-facebook">
+                Connect Facebook
+              </button>
+              <button id="btn-disconnect-facebook" class="btn btn-sm btn-outline-danger" style="display: none;">
+                Disconnect
+              </button>
+            </div>
+          </div>
+
+          <!-- Instagram Connection Card -->
+          <div class="social-channel-card" id="ig-connection-card">
+            <div class="social-channel-top">
+              <div class="social-brand-wrap">
+                <div class="social-icon-badge ig-badge">IG</div>
+                <div>
+                  <div class="social-channel-name">Instagram Business</div>
+                  <div class="social-channel-sub" id="ig-account-sub">Not connected yet</div>
+                </div>
+              </div>
+              <span id="ig-status-badge" class="status-badge pending">⚪ Not Connected</span>
+            </div>
+
+            <div id="ig-connected-details" class="social-connected-details" style="display: none;">
+              <div class="social-account-row">
+                <img id="ig-profile-avatar" class="social-avatar" src="" alt="Instagram Profile" style="display: none;">
+                <div>
+                  <div id="ig-profile-name" class="social-account-title">--</div>
+                  <div id="ig-profile-meta" class="social-account-meta">@username • 0 followers</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="social-channel-actions">
+              <button id="btn-connect-instagram" class="btn btn-sm btn-instagram">
+                Connect Instagram
+              </button>
+              <button id="btn-disconnect-instagram" class="btn btn-sm btn-outline-danger" style="display: none;">
+                Disconnect
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- KPI Summary Grid -->
     <div class="kpi-grid" id="kpi-section">
       <!-- Phone Calls -->
@@ -461,7 +556,98 @@
       </div>
     </div>
 
+    <!-- Facebook & Instagram Insights & Social Feed Section -->
+    <div class="content-box" id="social-insights-section" style="margin-bottom: 2.5rem;">
+      <div class="box-header">
+        <div class="box-title">
+          <span>📣</span> Facebook &amp; Instagram Insights &amp; Posts
+        </div>
+        <div class="box-controls">
+          <div class="filter-btn-group" id="social-posts-filters">
+            <button class="filter-btn active" data-social-filter="all">All Social</button>
+            <button class="filter-btn" data-social-filter="facebook">Facebook</button>
+            <button class="filter-btn" data-social-filter="instagram">Instagram</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="box-body">
+        <div id="social-insights-grid" class="social-insights-grid">
+          <!-- Dynamically populated for connected Facebook / Instagram -->
+        </div>
+
+        <h3 style="font-size: 1rem; font-weight: 800; color: #1E1B4B; margin: 1.75rem 0 1rem 0; display: flex; align-items: center; gap: 0.5rem;">
+          <span>🖼️</span> Recent Facebook &amp; Instagram Posts
+        </h3>
+        <div id="social-posts-grid" class="posts-grid">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </div>
+
   </main>
+
+  <!-- Agency Cross-Platform Publisher Modal (Method 1) -->
+  <div id="agency-publisher-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card" style="max-width: 640px;">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>🚀</span> Agency Cross-Platform Publisher
+        </div>
+        <button id="agency-modal-close" class="modal-close-btn">&times;</button>
+      </div>
+
+      <div style="padding: 1.5rem; max-height: 78vh; overflow-y: auto;">
+        <p style="font-size: 0.85rem; color: #64748B; margin-top: 0;">
+          Publish directly to a client's connected <strong>Google Business Profile</strong>, <strong>Facebook Page</strong>, and <strong>Instagram Business</strong> account using their authorized OAuth tokens.
+        </p>
+
+        <div style="margin-bottom: 1rem;">
+          <label for="agency-client-select" style="display: block; font-size: 0.8rem; font-weight: 700; color: #1E1B4B; margin-bottom: 0.35rem;">Select Connected Client</label>
+          <select id="agency-client-select" class="location-select" style="width: 100%;"></select>
+          <div id="agency-client-channels" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;"></div>
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+          <span style="display: block; font-size: 0.8rem; font-weight: 700; color: #1E1B4B; margin-bottom: 0.4rem;">Publish To Platforms</span>
+          <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" id="pub-platform-google" value="google" checked> Google Business
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" id="pub-platform-facebook" value="facebook"> Facebook Page
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.86rem; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" id="pub-platform-instagram" value="instagram"> Instagram Business
+            </label>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+          <label for="agency-post-summary" style="display: block; font-size: 0.8rem; font-weight: 700; color: #1E1B4B; margin-bottom: 0.35rem;">Post Caption / Summary *</label>
+          <textarea id="agency-post-summary" rows="3" placeholder="Write promotional offer, update, or hashtags..." style="width: 100%; padding: 0.65rem 0.8rem; border: 1px solid #CBD5E1; border-radius: 10px; font-family: inherit; font-size: 0.9rem;"></textarea>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
+          <div>
+            <label for="agency-post-image" style="display: block; font-size: 0.8rem; font-weight: 700; color: #1E1B4B; margin-bottom: 0.35rem;">Public Image URL (Required for Instagram)</label>
+            <input type="url" id="agency-post-image" placeholder="https://example.com/offer.jpg" style="width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 0.86rem;">
+          </div>
+          <div>
+            <label for="agency-post-url" style="display: block; font-size: 0.8rem; font-weight: 700; color: #1E1B4B; margin-bottom: 0.35rem;">CTA / Website Link (Optional)</label>
+            <input type="url" id="agency-post-url" placeholder="https://yourbusiness.com/book" style="width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 0.86rem;">
+          </div>
+        </div>
+
+        <div id="agency-publish-results" style="display: none; margin-bottom: 1rem; padding: 0.85rem; border-radius: 10px; background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 0.84rem;"></div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+          <button id="agency-modal-cancel" class="btn btn-sm" style="background: transparent; border: 1px solid #CBD5E1; color: #475569;">Close</button>
+          <button id="btn-agency-publish-submit" class="btn btn-sm btn-demo">Publish to Selected Channels</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Footer Section: Easily Identifiable & High Contrast -->
   <footer class="app-footer" id="footer" style="margin-top: 4rem;">

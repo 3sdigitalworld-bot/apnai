@@ -7,7 +7,10 @@ function getRedirectUri(customBaseUrl = null) {
   if (config.GOOGLE_REDIRECT_URI) {
     return config.GOOGLE_REDIRECT_URI.replace(/\/+$/, '');
   }
-  const base = (customBaseUrl || config.BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  const rawBase = customBaseUrl || config.BASE_URL || 'http://localhost:3000';
+  const base = rawBase
+    .replace(/\/api\/auth\/google\/callback\/?$/i, '')
+    .replace(/\/+$/, '');
   return `${base}/api/auth/google/callback`;
 }
 

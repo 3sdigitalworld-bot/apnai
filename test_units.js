@@ -28,6 +28,10 @@ assert(authUrl.includes('test-client-id.apps.googleusercontent.com'));
 assert(authUrl.includes('access_type=offline'));
 assert(authUrl.includes('prompt=consent'));
 assert(authUrl.includes(encodeURIComponent('https://www.googleapis.com/auth/business.manage')));
+assert.strictEqual(
+  googleAuth.getRedirectUri('https://apna-business-ai.vercel.app/api/auth/google/callback'),
+  'https://apna-business-ai.vercel.app/api/auth/google/callback'
+);
 console.log('   ✅ Google OAuth 2.0 Auth URL conforms to Google specifications.');
 
 // 3. Database Persistence Test
@@ -213,4 +217,186 @@ assert(gmbApiSource.includes('${GBP_ACCOUNT_MGT_BASE}/locations/${cleanLocId}/ad
 assert(!gmbApiSource.includes('${GBP_INFO_BASE}/locations/${cleanLocId}/admins'));
 console.log('   ✅ Package glimpse, 3-plan grid, comparison table, WhatsApp announcement bar, and Account Management API admin endpoint verified.');
 
-console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');
+// 9. Test Crypto, Google Sheets Schema, Meta OAuth & Social Connections
+console.log('9. Testing Encryption, Google Sheets Schema, Meta OAuth & Social DB...');
+const cryptoUtil = require('./src/cryptoUtil');
+const sheetsDb = require('./src/googleSheetsDb');
+const metaAuth = require('./src/metaAuth');
+
+// Encryption round-trip
+const secretPayload = { accessToken: 'fb_page_secret_123', refreshToken: 'ig_secret_456' };
+const encrypted = cryptoUtil.encryptJson(secretPayload);
+assert(encrypted.startsWith('enc:v1:'));
+assert(!encrypted.includes('fb_page_secret_123'));
+const decrypted = cryptoUtil.decryptJson(encrypted);
+assert.strictEqual(decrypted.accessToken, 'fb_page_secret_123');
+assert.strictEqual(decrypted.refreshToken, 'ig_secret_456');
+
+// Signed token round-trip
+const signed = cryptoUtil.signToken({ userId: 'google_123', email: 'owner@example.com' }, 60);
+const verified = cryptoUtil.verifyToken(signed);
+assert.strictEqual(verified.userId, 'google_123');
+assert.strictEqual(verified.email, 'owner@example.com');
+assert.strictEqual(cryptoUtil.verifyToken(signed + 'tampered'), null);
+
+// Google Sheets schema tabs & webhook mode check
+assert(sheetsDb.TAB_HEADERS[sheetsDb.SHEET_TABS.USERS].includes('encryptedTokens'));
+assert(sheetsDb.TAB_HEADERS[sheetsDb.SHEET_TABS.SOCIAL].includes('platform'));
+assert(sheetsDb.TAB_HEADERS[sheetsDb.SHEET_TABS.POSTS].includes('externalPostId'));
+assert.strictEqual(sheetsDb.getMode(), 'local_file');
+config.GOOGLE_SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/test-script/exec';
+assert.strictEqual(sheetsDb.getMode(), 'webhook');
+assert.strictEqual(sheetsDb.isConfigured(), true);
+config.GOOGLE_SHEETS_WEBHOOK_URL = '';
+
+// Separate Facebook & Instagram OAuth URLs
+config.META_APP_ID = 'meta-app-123';
+config.META_APP_SECRET = 'meta-secret-456';
+config.INSTAGRAM_APP_ID = 'ig-app-789';
+config.INSTAGRAM_APP_SECRET = 'ig-secret-999';
+
+const fbState = metaAuth.createSignedOAuthState({ userId: 'google_123', platform: 'facebook' });
+const fbUrl = metaAuth.getFacebookAuthUrl(fbState, 'https://apna-business-ai.vercel.app');
+assert(fbUrl.startsWith('https://www.facebook.com/'));
+assert(fbUrl.includes('pages_manage_posts'));
+assert(fbUrl.includes(encodeURIComponent('https://apna-business-ai.vercel.app/api/auth/facebook/callback')));
+
+const igState = metaAuth.createSignedOAuthState({ userId: 'google_123', platform: 'instagram' });
+const igUrl = metaAuth.getInstagramAuthUrl(igState, 'https://apna-business-ai.vercel.app');
+assert(igUrl.startsWith('https://www.instagram.com/oauth/authorize'));
+assert(igUrl.includes('instagram_business_content_publish'));
+assert(igUrl.includes(encodeURIComponent('https://apna-business-ai.vercel.app/api/auth/instagram/callback')));
+
+// Social DB independent connect / disconnect
+db.deleteSocialConnection('test_user_social', 'facebook');
+db.deleteSocialConnection('test_user_social', 'instagram');
+
+db.saveSocialConnection('test_user_social', 'facebook', {
+  connected: true,
+  accountId: 'page_1',
+  accountName: 'Test Page'
+});
+let socialState = db.getSocialConnections('test_user_social');
+assert.strictEqual(socialState.facebook.connected, true);
+assert.strictEqual(socialState.instagram, null);
+
+db.saveSocialConnection('test_user_social', 'instagram', {
+  connected: true,
+  accountId: 'ig_1',
+  username: 'test_ig'
+});
+socialState = db.getSocialConnections('test_user_social');
+assert.strictEqual(socialState.facebook.connected, true);
+assert.strictEqual(socialState.instagram.connected, true);
+
+db.deleteSocialConnection('test_user_social', 'facebook');
+socialState = db.getSocialConnections('test_user_social');
+assert.strictEqual(socialState.facebook, null);
+assert.strictEqual(socialState.instagram.connected, true);
+db.deleteSocialConnection('test_user_social', 'instagram');
+
+// Frontend social & agency UI integrity
+assert(dashboardHtml.includes('btn-connect-facebook'));
+assert(dashboardHtml.includes('btn-connect-instagram'));
+assert(dashboardHtml.includes('fb-status-badge'));
+assert(dashboardHtml.includes('ig-status-badge'));
+assert(dashboardHtml.includes('agency-publisher-modal'));
+assert(fs.existsSync(path.join(__dirname, 'public', 'privacy.html')));
+assert(js.includes('startSocialConnect'));
+assert(js.includes('renderSocialConnectionCards'));
+assert(js.includes('submitAgencyPublish'));
+assert(css.includes('.social-connect-grid'));
+assert(css.includes('.btn-facebook'));
+assert(css.includes('.btn-instagram'));
+console.log('   ✅ Encryption, Sheets schema, separate FB/IG OAuth URLs, social DB, and UI verified.');
+
+// 10. End-to-End HTTP Route Integration Test (Demo Login -> Connect FB -> Connect IG -> Agency Publish)
+console.log('10. Running HTTP integration tests against server.requestHandler...');
+const http = require('http');
+const server = require('./src/server');
+
+function httpRequest(port, method, reqPath, body = null, cookie = '') {
+  return new Promise((resolve, reject) => {
+    const payload = body ? JSON.stringify(body) : null;
+    const headers = {};
+    if (payload) {
+      headers['Content-Type'] = 'application/json';
+      headers['Content-Length'] = Buffer.byteLength(payload);
+    }
+    if (cookie) headers['Cookie'] = cookie;
+
+    const req = http.request({ hostname: '127.0.0.1', port, path: reqPath, method, headers }, (res) => {
+      let data = '';
+      res.on('data', chunk => { data += chunk; });
+      res.on('end', () => {
+        let json = null;
+        try { json = JSON.parse(data); } catch (e) {}
+        resolve({ status: res.statusCode, headers: res.headers, json, raw: data });
+      });
+    });
+    req.on('error', reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+(async () => {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+  try {
+    // 1. Demo login
+    const loginRes = await httpRequest(port, 'POST', '/api/auth/demo-login');
+    assert.strictEqual(loginRes.status, 200);
+    const setCookie = loginRes.headers['set-cookie']?.[0] || '';
+    const cookieVal = setCookie.split(';')[0];
+    assert(cookieVal.startsWith('gmb_session='));
+
+    // 2. Clean initial social state
+    await httpRequest(port, 'POST', '/api/social/disconnect', { platform: 'facebook' }, cookieVal);
+    await httpRequest(port, 'POST', '/api/social/disconnect', { platform: 'instagram' }, cookieVal);
+
+    let stRes = await httpRequest(port, 'GET', '/api/social/status', null, cookieVal);
+    assert.strictEqual(stRes.status, 200);
+    assert.strictEqual(stRes.json.facebook.connected, false);
+    assert.strictEqual(stRes.json.instagram.connected, false);
+
+    // 3. Connect ONLY Facebook
+    const fbUrlRes = await httpRequest(port, 'GET', '/api/auth/facebook/url', null, cookieVal);
+    assert.strictEqual(fbUrlRes.json.demoMode, true);
+    const fbConnRes = await httpRequest(port, 'POST', '/api/social/demo-connect', { platform: 'facebook' }, cookieVal);
+    assert.strictEqual(fbConnRes.status, 200);
+
+    stRes = await httpRequest(port, 'GET', '/api/social/status', null, cookieVal);
+    assert.strictEqual(stRes.json.facebook.connected, true);
+    assert.strictEqual(stRes.json.instagram.connected, false);
+
+    // 4. Connect Instagram too
+    const igConnRes = await httpRequest(port, 'POST', '/api/social/demo-connect', { platform: 'instagram' }, cookieVal);
+    assert.strictEqual(igConnRes.status, 200);
+    stRes = await httpRequest(port, 'GET', '/api/social/status', null, cookieVal);
+    assert.strictEqual(stRes.json.facebook.connected, true);
+    assert.strictEqual(stRes.json.instagram.connected, true);
+
+    // 5. Agency publish across Google + Facebook + Instagram
+    const pubRes = await httpRequest(port, 'POST', '/api/agency/publish', {
+      targetUserId: 'demo_user_apex_health',
+      locationId: 'loc_982741982',
+      platforms: ['google', 'facebook', 'instagram'],
+      summary: 'Automated Agency Multi-Platform Test Post',
+      imageUrl: 'https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?w=600'
+    }, cookieVal);
+    assert.strictEqual(pubRes.status, 201);
+    assert.strictEqual(pubRes.json.results.google.success, true);
+    assert.strictEqual(pubRes.json.results.facebook.success, true);
+    assert.strictEqual(pubRes.json.results.instagram.success, true);
+
+    console.log('   ✅ HTTP integration tests (Demo Login -> FB only -> FB+IG -> Agency Publish) passed.');
+    console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');
+  } finally {
+    server.close();
+  }
+})().catch(err => {
+  console.error('Integration test failed:', err);
+  server.close();
+  process.exit(1);
+});
