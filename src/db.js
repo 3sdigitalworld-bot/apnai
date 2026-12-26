@@ -17,6 +17,7 @@ let memoryDb = {
 
 let lastSheetsSyncAt = 0;
 let pendingSyncPromise = null;
+let diskWriteFailed = false;
 
 // Ensure database file exists
 function initDb() {
@@ -35,20 +36,21 @@ function initDb() {
 
 function readDb() {
   initDb();
+  if (diskWriteFailed) {
+    return memoryDb;
+  }
   try {
     if (fs.existsSync(DB_PATH)) {
       const raw = fs.readFileSync(DB_PATH, 'utf8');
       const parsed = JSON.parse(raw);
       memoryDb = {
-        ...memoryDb,
-        ...parsed,
-        users: { ...(parsed.users || {}), ...(memoryDb.users || {}) },
-        subscriptions: { ...(parsed.subscriptions || {}), ...(memoryDb.subscriptions || {}) }
+        users: {},
+        sessions: {},
+        delegations: {},
+        subscriptions: {},
+        locationPosts: {},
+        ...parsed
       };
-      // If file has keys memory doesn't on cold read, merge cleanly
-      if (Object.keys(memoryDb.users).length === 0 && parsed.users) {
-        memoryDb.users = parsed.users;
-      }
       return memoryDb;
     }
   } catch (err) {
@@ -61,8 +63,10 @@ function writeDb(data) {
   memoryDb = data;
   try {
     fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), 'utf8');
+    diskWriteFailed = false;
   } catch (err) {
     // Write failed, memoryDb still has latest state
+    diskWriteFailed = true;
   }
 }
 
@@ -75,12 +79,12 @@ function getSheetsMode() {
 }
 
 /**
- * Hydrates in-memory DB from Google Sheets (with short TTL cache)
+ * Hydrates in-memory DB from Google Sheets (authoritative source of truth when configured)
  */
 async function ensureSynced(force = false) {
   if (!isSheetsEnabled()) return readDb();
   const now = Date.now();
-  if (!force && lastSheetsSyncAt > 0 && now - lastSheetsSyncAt < 15000) {
+  if (!force && lastSheetsSyncAt > 0 && now - lastSheetsSyncAt < 2000) {
     return memoryDb;
   }
   if (pendingSyncPromise) {
@@ -92,12 +96,13 @@ async function ensureSynced(force = false) {
       const remote = await sheetsDb.loadAllData();
       if (remote) {
         const local = readDb();
+        // Google Sheets is the source of truth: replace cached collections so row deletions in Sheets take effect immediately
         memoryDb = {
-          ...local,
-          users: { ...(local.users || {}), ...(remote.users || {}) },
-          delegations: { ...(local.delegations || {}), ...(remote.delegations || {}) },
-          subscriptions: { ...(local.subscriptions || {}), ...(remote.subscriptions || {}) },
-          locationPosts: { ...(local.locationPosts || {}), ...(remote.locationPosts || {}) }
+          sessions: local.sessions || {},
+          users: remote.users || {},
+          delegations: remote.delegations || {},
+          subscriptions: remote.subscriptions || {},
+          locationPosts: remote.locationPosts || {}
         };
         writeDb(memoryDb);
         lastSheetsSyncAt = Date.now();

@@ -300,13 +300,15 @@ assert.strictEqual(expiredSub.status, 'EXPIRED');
 assert.strictEqual(expiredSub.isExpired, true);
 assert.strictEqual(expiredSub.daysRemaining, 0);
 
-// Dashboard plan UI integrity
+// Dashboard plan UI integrity (Client-only: no agency activation button in UI)
 assert(dashboardHtml.includes('plan-section'));
 assert(dashboardHtml.includes('active-plan-start'));
 assert(dashboardHtml.includes('active-plan-end'));
 assert(dashboardHtml.includes('plan-selector-grid'));
+assert(!dashboardHtml.includes('btn-approve-plan'));
 assert(js.includes('selectAndActivatePlan'));
 assert(js.includes('renderPlanSection'));
+assert(!js.includes('activatePendingPlanAsAgency'));
 assert(css.includes('.plan-selector-grid'));
 assert(css.includes('.active-plan-summary'));
 console.log('   ✅ Encryption, Google Sheets Subscriptions schema, plan date math, and UI verified.');
@@ -424,7 +426,23 @@ function httpRequest(port, method, reqPath, body = null, cookie = '') {
     assert.strictEqual(postRes.status, 201);
     assert.strictEqual(postRes.json.success, true);
 
-    console.log('   ✅ HTTP integration tests (Demo Login -> Manager Delegation -> Plan Selection & Dates -> GMB Locations -> GMB Post) passed.');
+    // 4. Simulate deleting subscription row from Google Sheets -> ensureSynced(true) clears cached plan
+    const origLoadAll = sheetsDb.loadAllData;
+    const origWebhookUrl = config.GOOGLE_SHEETS_WEBHOOK_URL;
+    config.GOOGLE_SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/mock/exec';
+    sheetsDb.loadAllData = async () => ({
+      users: { demo_user_apex_health: db.getUser('demo_user_apex_health') },
+      delegations: {},
+      subscriptions: {},
+      locationPosts: {}
+    });
+    const afterDeleteRes = await httpRequest(port, 'GET', '/api/plans?locationId=loc_982741982', null, cookieVal);
+    assert.strictEqual(afterDeleteRes.status, 200);
+    assert.strictEqual(afterDeleteRes.json.subscription, null);
+    sheetsDb.loadAllData = origLoadAll;
+    config.GOOGLE_SHEETS_WEBHOOK_URL = origWebhookUrl;
+
+    console.log('   ✅ HTTP integration tests (Demo Login -> Manager Delegation -> Plan Selection & Dates -> Sheet Deletion Sync -> GMB Post) passed.');
     console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');
   } finally {
     server.close();

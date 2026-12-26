@@ -830,9 +830,6 @@ function setupEventListeners() {
     showToast('Plan status synced!');
   });
 
-  // Agency Approve & Activate Plan button (visible for Agency Manager / Demo Sandbox)
-  document.getElementById('btn-approve-plan')?.addEventListener('click', activatePendingPlanAsAgency);
-
   // Window resize re-renders chart
   window.addEventListener('resize', () => {
     renderChart();
@@ -927,7 +924,6 @@ function renderPlanSection() {
     const progEl = document.getElementById('active-plan-progress');
     const progTextEl = document.getElementById('active-plan-progress-text');
     const pendingNoticeEl = document.getElementById('pending-plan-notice');
-    const approveBtn = document.getElementById('btn-approve-plan');
 
     if (nameEl) nameEl.textContent = sub.planName;
     if (priceEl) priceEl.textContent = sub.priceInr > 0 ? `₹${Number(sub.priceInr).toLocaleString('en-IN')} / ${sub.durationLabel}` : `Free (${sub.durationLabel})`;
@@ -941,9 +937,6 @@ function renderPlanSection() {
       }
       if (progWrapEl) progWrapEl.style.display = 'none';
       if (pendingNoticeEl) pendingNoticeEl.style.display = 'flex';
-      if (approveBtn) {
-        approveBtn.style.display = state.user?.isAgencyAdmin ? 'inline-flex' : 'none';
-      }
     } else {
       if (startEl) startEl.textContent = formatPlanDate(sub.activatedAt);
       if (endEl) endEl.textContent = formatPlanDate(sub.expiresAt);
@@ -1067,43 +1060,6 @@ async function selectAndActivatePlan(planId, btnEl = null) {
     if (btnEl) {
       btnEl.disabled = false;
       btnEl.textContent = origText;
-    }
-  }
-}
-
-async function activatePendingPlanAsAgency() {
-  if (!state.selectedLocation || !state.activeSubscription) return;
-  const btn = document.getElementById('btn-approve-plan');
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = 'Activating...';
-  }
-  try {
-    const res = await fetch('/api/plans/activate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        targetUserId: state.user?.id,
-        locationId: state.selectedLocation.locationId,
-        planId: state.activeSubscription.planId,
-        locationTitle: state.selectedLocation.title || ''
-      })
-    });
-    const data = await res.json();
-    if (data.success && data.subscription) {
-      state.activeSubscription = data.subscription;
-      state.selectedLocation.activePlan = data.subscription;
-      showToast(data.message || 'Plan activated!');
-      renderPlanSection();
-    } else {
-      showToast(data.error || 'Failed to activate plan', 'error');
-    }
-  } catch (err) {
-    showToast('Error activating plan', 'error');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = '✓ Activate Plan (Agency)';
     }
   }
 }

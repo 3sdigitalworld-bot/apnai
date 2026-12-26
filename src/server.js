@@ -402,6 +402,9 @@ const requestHandler = async (req, res) => {
       if (!user) {
         return sendJson(res, 401, { error: 'Not authenticated' });
       }
+      if (db.isSheetsEnabled()) {
+        await db.ensureSynced(true);
+      }
 
       if (user.isDemo) {
         // Return demo businesses with delegation status and plan status from DB
@@ -869,7 +872,7 @@ const requestHandler = async (req, res) => {
       if (!user) {
         return sendJson(res, 401, { error: 'Not authenticated' });
       }
-      if (parsedUrl.searchParams.get('refresh') === '1' && db.isSheetsEnabled()) {
+      if (db.isSheetsEnabled()) {
         await db.ensureSynced(true);
       }
       const locationId = parsedUrl.searchParams.get('locationId') || '';
