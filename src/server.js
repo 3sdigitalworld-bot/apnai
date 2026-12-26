@@ -7,6 +7,7 @@ const db = require('./db');
 const cryptoUtil = require('./cryptoUtil');
 const googleAuth = require('./googleAuth');
 const gmbApi = require('./gmbApi');
+const plansUtil = require('./plans');
 const mockData = require('./mockData');
 
 const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
@@ -367,9 +368,11 @@ const requestHandler = async (req, res) => {
         // Return demo businesses with delegation status from DB
         const locations = mockData.MOCK_BUSINESSES.map(loc => {
           const deleg = db.getDelegation(loc.locationId);
+          const sub = db.getSubscription(user.id, loc.locationId);
           return {
             ...loc,
-            managerAccessStatus: deleg || loc.managerAccessStatus
+            managerAccessStatus: deleg || loc.managerAccessStatus,
+            activePlan: plansUtil.computeSubscriptionStatus(sub)
           };
         });
         return sendJson(res, 200, { locations });
@@ -425,7 +428,8 @@ const requestHandler = async (req, res) => {
                 role: 'NONE',
                 managerEmail: '',
                 grantedAt: null
-              }
+              },
+              activePlan: plansUtil.computeSubscriptionStatus(db.getSubscription(user.id, l.locationId))
             });
           }
         }
@@ -739,7 +743,7 @@ const requestHandler = async (req, res) => {
       }
 
       if (user.isDemo) {
-        // Record delegation in DB for demo user
+        // Record delegation in DB
         const delegation = await db.persistDelegation(locationId, {
           granted: true,
           role: 'MANAGER',
@@ -747,6 +751,11 @@ const requestHandler = async (req, res) => {
           grantedAt: new Date().toISOString(),
           invitationMethod: 'AUTOMATED_OAUTH_API'
         });
+
+        // Keep subscription row's managerGranted flag in sync if a plan already exists
+        if (db.getSubscription(user.id, locationId)) {
+          await db.persistSubscription(user.id, locationId, { managerGranted: true });
+        }
 
         return sendJson(res, 200, {
           success: true,
@@ -776,6 +785,10 @@ const requestHandler = async (req, res) => {
           grantedAt: new Date().toISOString(),
           apiResult: result
         });
+
+        if (db.getSubscription(user.id, locationId)) {
+          await db.persistSubscription(user.id, locationId, { managerGranted: true });
+        }
 
         const msg = (result.status === 'INVITATION_PENDING' || result.pendingInvitation)
           ? `Manager invitation sent to ${targetEmail}! Please open that Gmail inbox to accept.`
@@ -807,6 +820,63 @@ const requestHandler = async (req, res) => {
           managerEmail: config.AGENCY_MANAGER_EMAIL,
           grantedAt: null
         }
+      });
+    }
+
+    // 12. Plan Catalog & Client Subscription (Per GMB Location)
+    if (pathname === '/api/plans' && method === 'GET') {
+      const user = getAuthUser(req);
+      if (!user) {
+        return sendJson(res, 401, { error: 'Not authenticated' });
+      }
+      const locationId = parsedUrl.searchParams.get('locationId') || '';
+      const sub = locationId ? db.getSubscription(user.id, locationId) : null;
+      return sendJson(res, 200, {
+        plans: plansUtil.getAllPlans(),
+        subscription: plansUtil.computeSubscriptionStatus(sub)
+      });
+    }
+
+    // 13. Select & Activate Plan (Instant Activation with Start & End Dates)
+    if (pathname === '/api/plans/select' && method === 'POST') {
+      const user = getAuthUser(req);
+      if (!user) {
+        return sendJson(res, 401, { error: 'Not authenticated' });
+      }
+
+      const body = await parseBody(req);
+      const { planId, locationId, locationTitle = '' } = body;
+
+      if (!planId || !locationId) {
+        return sendJson(res, 400, { error: 'planId and locationId are required' });
+      }
+
+      const plan = plansUtil.getPlanById(planId);
+      if (!plan) {
+        return sendJson(res, 400, { error: `Unknown planId: ${planId}` });
+      }
+
+      const { activatedAt, expiresAt } = plansUtil.calculatePlanDates(plan, new Date());
+      const deleg = db.getDelegation(locationId);
+
+      const saved = await db.persistSubscription(user.id, locationId, {
+        email: user.email || '',
+        locationTitle: String(locationTitle || '').trim(),
+        planId: plan.id,
+        planName: plan.name,
+        priceInr: plan.priceInr,
+        durationLabel: plan.durationLabel,
+        status: 'ACTIVE',
+        activatedAt,
+        expiresAt,
+        managerGranted: Boolean(deleg && deleg.granted)
+      });
+
+      const enriched = plansUtil.computeSubscriptionStatus(saved);
+      return sendJson(res, 200, {
+        success: true,
+        message: `${plan.name} activated! Valid until ${new Date(expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+        subscription: enriched
       });
     }
 

@@ -11,8 +11,8 @@ let memoryDb = {
   users: {},
   sessions: {},
   delegations: {},
-  locationPosts: {},
-  socialConnections: {}
+  subscriptions: {},
+  locationPosts: {}
 };
 
 let lastSheetsSyncAt = 0;
@@ -43,7 +43,7 @@ function readDb() {
         ...memoryDb,
         ...parsed,
         users: { ...(parsed.users || {}), ...(memoryDb.users || {}) },
-        socialConnections: { ...(parsed.socialConnections || {}), ...(memoryDb.socialConnections || {}) }
+        subscriptions: { ...(parsed.subscriptions || {}), ...(memoryDb.subscriptions || {}) }
       };
       // If file has keys memory doesn't on cold read, merge cleanly
       if (Object.keys(memoryDb.users).length === 0 && parsed.users) {
@@ -95,8 +95,8 @@ async function ensureSynced(force = false) {
         memoryDb = {
           ...local,
           users: { ...(local.users || {}), ...(remote.users || {}) },
-          socialConnections: { ...(local.socialConnections || {}), ...(remote.socialConnections || {}) },
           delegations: { ...(local.delegations || {}), ...(remote.delegations || {}) },
+          subscriptions: { ...(local.subscriptions || {}), ...(remote.subscriptions || {}) },
           locationPosts: { ...(local.locationPosts || {}), ...(remote.locationPosts || {}) }
         };
         writeDb(memoryDb);
@@ -232,69 +232,38 @@ async function persistLocationPost(locationId, post) {
 }
 
 // ==========================================
-// Social Connections (Facebook & Instagram)
+// Client Subscriptions (Per User + GMB Location)
 // ==========================================
-function getSocialConnections(userId) {
+function getSubscription(userId, locationId) {
   const db = readDb();
-  const userSocial = (db.socialConnections && db.socialConnections[userId]) || {};
-  return {
-    facebook: userSocial.facebook || null,
-    instagram: userSocial.instagram || null
-  };
+  const key = `${userId}::${locationId}`;
+  return (db.subscriptions && db.subscriptions[key]) || null;
 }
 
-function getSocialConnection(userId, platform) {
-  const all = getSocialConnections(userId);
-  return all[platform] || null;
-}
-
-function saveSocialConnection(userId, platform, connectionData) {
+function saveSubscription(userId, locationId, subData) {
   const db = readDb();
-  if (!db.socialConnections) db.socialConnections = {};
-  if (!db.socialConnections[userId]) db.socialConnections[userId] = {};
-
-  const existing = db.socialConnections[userId][platform] || {};
+  if (!db.subscriptions) db.subscriptions = {};
+  const key = `${userId}::${locationId}`;
   const record = {
-    ...existing,
-    ...connectionData,
-    connectionKey: `${userId}::${platform}`,
+    ...(db.subscriptions[key] || {}),
+    ...subData,
+    subscriptionKey: key,
     userId,
-    platform,
-    connected: connectionData.connected !== undefined ? Boolean(connectionData.connected) : true,
+    locationId,
     updatedAt: new Date().toISOString()
   };
-
-  db.socialConnections[userId][platform] = record;
+  db.subscriptions[key] = record;
   writeDb(db);
   return record;
 }
 
-async function persistSocialConnection(userId, platform, connectionData) {
-  const saved = saveSocialConnection(userId, platform, connectionData);
+async function persistSubscription(userId, locationId, subData) {
+  const saved = saveSubscription(userId, locationId, subData);
   if (isSheetsEnabled()) {
-    await sheetsDb.saveSocialConnectionRow(userId, platform, saved);
+    await sheetsDb.saveSubscriptionRow(saved);
     lastSheetsSyncAt = Date.now();
   }
   return saved;
-}
-
-function deleteSocialConnection(userId, platform) {
-  const db = readDb();
-  if (db.socialConnections && db.socialConnections[userId] && db.socialConnections[userId][platform]) {
-    delete db.socialConnections[userId][platform];
-    writeDb(db);
-    return true;
-  }
-  return false;
-}
-
-async function removeSocialConnection(userId, platform) {
-  const removed = deleteSocialConnection(userId, platform);
-  if (isSheetsEnabled()) {
-    await sheetsDb.deleteSocialConnectionRow(userId, platform);
-    lastSheetsSyncAt = Date.now();
-  }
-  return removed;
 }
 
 module.exports = {
@@ -315,10 +284,7 @@ module.exports = {
   saveLocationPosts,
   addLocationPost,
   persistLocationPost,
-  getSocialConnections,
-  getSocialConnection,
-  saveSocialConnection,
-  persistSocialConnection,
-  deleteSocialConnection,
-  removeSocialConnection
+  getSubscription,
+  saveSubscription,
+  persistSubscription
 };

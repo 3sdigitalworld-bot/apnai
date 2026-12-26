@@ -117,6 +117,69 @@
       </div>
     </div>
 
+    <!-- Growth Plan Selection & Validity Dates Card -->
+    <section class="content-box plan-management-box" id="plan-section" style="margin-bottom: 2.25rem;">
+      <div class="box-header">
+        <div class="box-title">
+          <span>📦</span> Growth Plan &amp; Subscription Validity
+          <span id="plan-status-badge" class="status-badge pending" style="margin-left: 0.45rem;">🟡 No Plan Selected</span>
+        </div>
+        <div class="box-controls">
+          <button id="btn-toggle-plan-grid" type="button" class="btn btn-sm btn-demo" style="display: none;">
+            Change / Upgrade Plan
+          </button>
+        </div>
+      </div>
+
+      <div class="box-body">
+        <!-- Active Plan Summary (Shown once a plan is selected) -->
+        <div id="active-plan-summary" class="active-plan-summary" style="display: none;">
+          <div class="active-plan-top">
+            <div>
+              <div class="active-plan-eyebrow">Active Subscription for <strong id="plan-location-name">Selected Location</strong></div>
+              <div class="active-plan-headline">
+                <span id="active-plan-name">--</span>
+                <span id="active-plan-price" class="active-plan-price-pill">--</span>
+              </div>
+            </div>
+            <div class="active-plan-countdown-pill" id="active-plan-remaining">-- days remaining</div>
+          </div>
+
+          <div class="plan-dates-grid">
+            <div class="plan-date-tile">
+              <span class="plan-date-label">📅 Activated On (Start Date)</span>
+              <span id="active-plan-start" class="plan-date-value">--</span>
+            </div>
+            <div class="plan-date-tile">
+              <span class="plan-date-label">⏳ Valid Until (End Date)</span>
+              <span id="active-plan-end" class="plan-date-value">--</span>
+            </div>
+            <div class="plan-date-tile">
+              <span class="plan-date-label">🛡️ Agency Manager Access</span>
+              <span id="active-plan-manager-state" class="plan-date-value">Pending</span>
+            </div>
+          </div>
+
+          <div class="plan-progress-wrap">
+            <div class="plan-progress-track">
+              <div id="active-plan-progress" class="plan-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div id="active-plan-progress-text" class="plan-progress-caption">0% of billing cycle elapsed</div>
+          </div>
+        </div>
+
+        <!-- Plan Selection Cards (Shown when no plan selected or when upgrading) -->
+        <div id="plan-selector-wrap">
+          <p id="plan-selector-hint" style="font-size: 0.88rem; color: #64748B; margin-top: 0; margin-bottom: 1.15rem;">
+            Select a plan for <strong id="plan-selector-location-name">this business location</strong> to activate it immediately and track your start &amp; end dates.
+          </p>
+          <div id="plan-selector-grid" class="plan-selector-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- KPI Summary Grid -->
     <div class="kpi-grid" id="kpi-section">
       <!-- Phone Calls -->

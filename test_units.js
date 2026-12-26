@@ -217,10 +217,11 @@ assert(gmbApiSource.includes('${GBP_ACCOUNT_MGT_BASE}/locations/${cleanLocId}/ad
 assert(!gmbApiSource.includes('${GBP_INFO_BASE}/locations/${cleanLocId}/admins'));
 console.log('   ✅ Package glimpse, 3-plan grid, comparison table, WhatsApp announcement bar, and Account Management API admin endpoint verified.');
 
-// 9. Test Crypto & Google Sheets Schema
-console.log('9. Testing Encryption & Google Sheets Schema...');
+// 9. Test Crypto, Google Sheets Schema & Plans Engine
+console.log('9. Testing Encryption, Google Sheets Schema & Plans Engine...');
 const cryptoUtil = require('./src/cryptoUtil');
 const sheetsDb = require('./src/googleSheetsDb');
+const plansUtil = require('./src/plans');
 
 // Encryption round-trip
 const secretPayload = { accessToken: 'google_secret_123', refreshToken: 'google_refresh_456' };
@@ -240,6 +241,8 @@ assert.strictEqual(cryptoUtil.verifyToken(signed + 'tampered'), null);
 
 // Google Sheets schema tabs & webhook mode check
 assert(sheetsDb.TAB_HEADERS[sheetsDb.SHEET_TABS.USERS].includes('encryptedTokens'));
+assert(sheetsDb.TAB_HEADERS[sheetsDb.SHEET_TABS.SUBSCRIPTIONS].includes('activatedAt'));
+assert(sheetsDb.TAB_HEADERS[sheetsDb.SHEET_TABS.SUBSCRIPTIONS].includes('expiresAt'));
 assert(sheetsDb.TAB_HEADERS[sheetsDb.SHEET_TABS.POSTS].includes('externalPostId'));
 assert.strictEqual(sheetsDb.getMode(), 'local_file');
 config.GOOGLE_SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/test-script/exec';
@@ -247,13 +250,52 @@ assert.strictEqual(sheetsDb.getMode(), 'webhook');
 assert.strictEqual(sheetsDb.isConfigured(), true);
 config.GOOGLE_SHEETS_WEBHOOK_URL = '';
 
-// Ensure Facebook/Instagram login UI elements are removed
-assert(!dashboardHtml.includes('btn-connect-facebook'));
-assert(!dashboardHtml.includes('btn-connect-instagram'));
-assert(!dashboardHtml.includes('agency-publisher-modal'));
-console.log('   ✅ Encryption, Google Sheets schema, and UI cleanup verified.');
+// Plans catalog & date math checks
+assert.strictEqual(plansUtil.getAllPlans().length, 4);
+const trialPlan = plansUtil.getPlanById('trial_7d');
+const startJan = new Date('2026-01-31T00:00:00.000Z');
+const trialDates = plansUtil.calculatePlanDates(trialPlan, startJan);
+assert.strictEqual(
+  new Date(trialDates.expiresAt).getTime() - new Date(trialDates.activatedAt).getTime(),
+  7 * 86400000
+);
+const starterDates = plansUtil.calculatePlanDates(plansUtil.getPlanById('starter_1m'), startJan);
+assert.strictEqual(new Date(starterDates.expiresAt).getUTCMonth(), 1); // Feb (month clamping)
 
-// 10. End-to-End HTTP Route Integration Test (Demo Login -> User Profile -> GMB Locations & Posts)
+const activeSub = plansUtil.computeSubscriptionStatus({
+  planId: 'growth_6m',
+  planName: '6 Month Plan',
+  activatedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+  expiresAt: new Date(Date.now() + 10 * 86400000).toISOString(),
+  status: 'ACTIVE'
+});
+assert.strictEqual(activeSub.status, 'ACTIVE');
+assert.strictEqual(activeSub.isExpired, false);
+assert(activeSub.daysRemaining >= 9 && activeSub.daysRemaining <= 11);
+
+const expiredSub = plansUtil.computeSubscriptionStatus({
+  planId: 'trial_7d',
+  planName: '7-Day Free Trial',
+  activatedAt: new Date(Date.now() - 10 * 86400000).toISOString(),
+  expiresAt: new Date(Date.now() - 1 * 86400000).toISOString(),
+  status: 'ACTIVE'
+});
+assert.strictEqual(expiredSub.status, 'EXPIRED');
+assert.strictEqual(expiredSub.isExpired, true);
+assert.strictEqual(expiredSub.daysRemaining, 0);
+
+// Dashboard plan UI integrity
+assert(dashboardHtml.includes('plan-section'));
+assert(dashboardHtml.includes('active-plan-start'));
+assert(dashboardHtml.includes('active-plan-end'));
+assert(dashboardHtml.includes('plan-selector-grid'));
+assert(js.includes('selectAndActivatePlan'));
+assert(js.includes('renderPlanSection'));
+assert(css.includes('.plan-selector-grid'));
+assert(css.includes('.active-plan-summary'));
+console.log('   ✅ Encryption, Google Sheets Subscriptions schema, plan date math, and UI verified.');
+
+// 10. End-to-End HTTP Route Integration Test (Demo Login -> Manager Delegation -> Plan Activation & Dates)
 console.log('10. Running HTTP integration tests against server.requestHandler...');
 const http = require('http');
 const server = require('./src/server');
@@ -297,9 +339,34 @@ function httpRequest(port, method, reqPath, body = null, cookie = '') {
     assert.strictEqual(meRes.status, 200);
     assert.strictEqual(meRes.json.isDemo, true);
 
+    const delegRes = await httpRequest(port, 'POST', '/api/gmb/delegate-manager', {
+      locationId: 'loc_982741982'
+    }, cookieVal);
+    assert.strictEqual(delegRes.status, 200);
+    assert.strictEqual(delegRes.json.delegation.granted, true);
+
+    const plansRes = await httpRequest(port, 'GET', '/api/plans?locationId=loc_982741982', null, cookieVal);
+    assert.strictEqual(plansRes.status, 200);
+    assert.strictEqual(plansRes.json.plans.length, 4);
+
+    const selRes = await httpRequest(port, 'POST', '/api/plans/select', {
+      planId: 'growth_6m',
+      locationId: 'loc_982741982',
+      locationTitle: 'SmileCraft Dental & Implant Center'
+    }, cookieVal);
+    assert.strictEqual(selRes.status, 200);
+    assert.strictEqual(selRes.json.success, true);
+    assert.strictEqual(selRes.json.subscription.planId, 'growth_6m');
+    assert.strictEqual(selRes.json.subscription.status, 'ACTIVE');
+    assert.strictEqual(selRes.json.subscription.managerGranted, true);
+    assert(selRes.json.subscription.activatedAt);
+    assert(selRes.json.subscription.expiresAt);
+    assert(selRes.json.subscription.daysRemaining >= 175);
+
     const locRes = await httpRequest(port, 'GET', '/api/gmb/locations', null, cookieVal);
     assert.strictEqual(locRes.status, 200);
-    assert(Array.isArray(locRes.json.locations) && locRes.json.locations.length >= 1);
+    const loc1 = locRes.json.locations.find(l => l.locationId === 'loc_982741982');
+    assert.strictEqual(loc1.activePlan.planId, 'growth_6m');
 
     const postRes = await httpRequest(port, 'POST', '/api/gmb/posts', {
       locationId: 'loc_982741982',
@@ -308,7 +375,7 @@ function httpRequest(port, method, reqPath, body = null, cookie = '') {
     assert.strictEqual(postRes.status, 201);
     assert.strictEqual(postRes.json.success, true);
 
-    console.log('   ✅ HTTP integration tests (Demo Login -> User -> GMB Locations -> GMB Post) passed.');
+    console.log('   ✅ HTTP integration tests (Demo Login -> Manager Delegation -> Plan Selection & Dates -> GMB Locations -> GMB Post) passed.');
     console.log('\n🎉 ALL UNIT & INTEGRITY TESTS PASSED SUCCESSFULLY!');
   } finally {
     server.close();

@@ -7,29 +7,30 @@ const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
 const SHEET_TABS = {
   USERS: 'Users',
-  SOCIAL: 'SocialConnections',
   DELEGATIONS: 'Delegations',
+  SUBSCRIPTIONS: 'Subscriptions',
   POSTS: 'Posts'
 };
 
 const TAB_HEADERS = {
   [SHEET_TABS.USERS]: ['userId', 'email', 'name', 'picture', 'isDemo', 'encryptedTokens', 'updatedAt'],
-  [SHEET_TABS.SOCIAL]: [
-    'connectionKey',
+  [SHEET_TABS.DELEGATIONS]: ['locationId', 'granted', 'role', 'managerEmail', 'grantedAt', 'metaJson', 'updatedAt'],
+  [SHEET_TABS.SUBSCRIPTIONS]: [
+    'subscriptionKey',
     'userId',
-    'platform',
-    'connected',
-    'accountId',
-    'accountName',
-    'username',
-    'profilePicture',
-    'followersCount',
+    'email',
     'locationId',
-    'encryptedTokens',
-    'metaJson',
+    'locationTitle',
+    'planId',
+    'planName',
+    'priceInr',
+    'durationLabel',
+    'status',
+    'activatedAt',
+    'expiresAt',
+    'managerGranted',
     'updatedAt'
   ],
-  [SHEET_TABS.DELEGATIONS]: ['locationId', 'granted', 'role', 'managerEmail', 'grantedAt', 'metaJson', 'updatedAt'],
   [SHEET_TABS.POSTS]: [
     'postId',
     'locationId',
@@ -237,10 +238,10 @@ async function ensureSchema() {
 /**
  * Parses raw row arrays from all 4 tabs into the in-memory db structure
  */
-function parseTableRows(userRows = [], socialRows = [], delegRows = [], postRows = []) {
+function parseTableRows(userRows = [], delegRows = [], subRows = [], postRows = []) {
   const users = {};
-  const socialConnections = {};
   const delegations = {};
+  const subscriptions = {};
   const locationPosts = {};
 
   // 1. Users
@@ -258,50 +259,7 @@ function parseTableRows(userRows = [], socialRows = [], delegRows = [], postRows
     };
   }
 
-  // 2. SocialConnections
-  for (const r of socialRows) {
-    const [
-      connectionKey,
-      userId,
-      platform,
-      connectedStr,
-      accountId,
-      accountName,
-      username,
-      profilePicture,
-      followersStr,
-      locationId,
-      encTokens,
-      metaJson,
-      updatedAt
-    ] = r;
-    if (!userId || !platform) continue;
-    if (!socialConnections[userId]) socialConnections[userId] = {};
-    let meta = {};
-    try {
-      meta = metaJson ? JSON.parse(metaJson) : {};
-    } catch (e) {
-      meta = {};
-    }
-    const tokens = cryptoUtil.decryptJson(encTokens, {});
-    socialConnections[userId][platform] = {
-      connectionKey: connectionKey || `${userId}::${platform}`,
-      userId,
-      platform,
-      connected: connectedStr === true || String(connectedStr) === 'true',
-      accountId: accountId || '',
-      accountName: accountName || '',
-      username: username || '',
-      profilePicture: profilePicture || '',
-      followersCount: parseInt(followersStr || '0', 10) || 0,
-      locationId: locationId || '',
-      tokens,
-      ...meta,
-      updatedAt: updatedAt || new Date().toISOString()
-    };
-  }
-
-  // 3. Delegations
+  // 2. Delegations
   for (const r of delegRows) {
     const [locationId, grantedStr, role, managerEmail, grantedAt, metaJson, updatedAt] = r;
     if (!locationId) continue;
@@ -317,6 +275,44 @@ function parseTableRows(userRows = [], socialRows = [], delegRows = [], postRows
       managerEmail: managerEmail || '',
       grantedAt: grantedAt || null,
       ...meta,
+      updatedAt: updatedAt || new Date().toISOString()
+    };
+  }
+
+  // 3. Subscriptions (Client Plans & Start/End Dates per GMB Location)
+  for (const r of subRows) {
+    const [
+      subscriptionKey,
+      userId,
+      email,
+      locationId,
+      locationTitle,
+      planId,
+      planName,
+      priceInrStr,
+      durationLabel,
+      status,
+      activatedAt,
+      expiresAt,
+      managerGrantedStr,
+      updatedAt
+    ] = r;
+    if (!userId || !locationId || !planId) continue;
+    const key = subscriptionKey || `${userId}::${locationId}`;
+    subscriptions[key] = {
+      subscriptionKey: key,
+      userId,
+      email: email || '',
+      locationId,
+      locationTitle: locationTitle || '',
+      planId,
+      planName: planName || '',
+      priceInr: Number(priceInrStr) || 0,
+      durationLabel: durationLabel || '',
+      status: status || 'ACTIVE',
+      activatedAt: activatedAt || new Date().toISOString(),
+      expiresAt: expiresAt || new Date().toISOString(),
+      managerGranted: managerGrantedStr === true || String(managerGrantedStr) === 'true',
       updatedAt: updatedAt || new Date().toISOString()
     };
   }
@@ -367,7 +363,7 @@ function parseTableRows(userRows = [], socialRows = [], delegRows = [], postRows
     locationPosts[locId].sort((a, b) => new Date(b.createTime || 0) - new Date(a.createTime || 0));
   }
 
-  return { users, socialConnections, delegations, locationPosts };
+  return { users, delegations, subscriptions, locationPosts };
 }
 
 /**
@@ -381,8 +377,8 @@ async function loadAllData() {
     const tables = res.tables || {};
     return parseTableRows(
       tables[SHEET_TABS.USERS] || [],
-      tables[SHEET_TABS.SOCIAL] || [],
       tables[SHEET_TABS.DELEGATIONS] || [],
+      tables[SHEET_TABS.SUBSCRIPTIONS] || [],
       tables[SHEET_TABS.POSTS] || []
     );
   }
@@ -491,60 +487,25 @@ async function saveUserRow(user) {
   await upsertRow(SHEET_TABS.USERS, user.id, row);
 }
 
-async function saveSocialConnectionRow(userId, platform, conn) {
-  if (!isConfigured() || !userId || !platform) return;
-  const connectionKey = `${userId}::${platform}`;
-  const {
-    tokens,
-    connectionKey: _ck,
-    userId: _uid,
-    platform: _plat,
-    connected,
-    accountId,
-    accountName,
-    username,
-    profilePicture,
-    followersCount,
-    locationId,
-    updatedAt,
-    ...restMeta
-  } = conn || {};
-
-  // Strip any accessToken inside pages list before putting into plain metaJson
-  const safeMeta = { ...restMeta };
-  if (Array.isArray(safeMeta.pages)) {
-    safeMeta.pages = safeMeta.pages.map(p => ({
-      id: p.id,
-      name: p.name,
-      category: p.category || '',
-      followersCount: p.followersCount || 0,
-      pictureUrl: p.pictureUrl || '',
-      hasInstagram: Boolean(p.instagramBusinessAccount),
-      instagramBusinessAccount: p.instagramBusinessAccount || null
-    }));
-  }
-
+async function saveSubscriptionRow(sub) {
+  if (!isConfigured() || !sub?.subscriptionKey) return;
   const row = [
-    connectionKey,
-    userId,
-    platform,
-    String(Boolean(connected)),
-    accountId || '',
-    accountName || '',
-    username || '',
-    profilePicture || '',
-    String(followersCount || 0),
-    locationId || '',
-    cryptoUtil.encryptJson(tokens || {}),
-    JSON.stringify(safeMeta),
-    updatedAt || new Date().toISOString()
+    sub.subscriptionKey,
+    sub.userId || '',
+    sub.email || '',
+    sub.locationId || '',
+    sub.locationTitle || '',
+    sub.planId || '',
+    sub.planName || '',
+    String(sub.priceInr ?? 0),
+    sub.durationLabel || '',
+    sub.status || 'ACTIVE',
+    sub.activatedAt || '',
+    sub.expiresAt || '',
+    String(Boolean(sub.managerGranted)),
+    sub.updatedAt || new Date().toISOString()
   ];
-  await upsertRow(SHEET_TABS.SOCIAL, connectionKey, row);
-}
-
-async function deleteSocialConnectionRow(userId, platform) {
-  if (!isConfigured() || !userId || !platform) return;
-  await deleteRowByKey(SHEET_TABS.SOCIAL, `${userId}::${platform}`);
+  await upsertRow(SHEET_TABS.SUBSCRIPTIONS, sub.subscriptionKey, row);
 }
 
 async function saveDelegationRow(locationId, deleg) {
@@ -607,8 +568,7 @@ module.exports = {
   ensureSchema,
   loadAllData,
   saveUserRow,
-  saveSocialConnectionRow,
-  deleteSocialConnectionRow,
+  saveSubscriptionRow,
   saveDelegationRow,
   savePostRow
 };

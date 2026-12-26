@@ -13,7 +13,10 @@ const state = {
   keywordFilter: '',
   activePostFilter: 'all', // 'all', 'OFFER', 'STANDARD', 'EVENT'
   posts: [],
-  reviewsData: null
+  reviewsData: null,
+  plansCatalog: [],
+  activeSubscription: null,
+  showPlanGrid: false
 };
 
 // ==========================================
@@ -129,6 +132,7 @@ function renderLocationDetails() {
 
   // Manager delegation card
   renderDelegationCard();
+  renderPlanSection();
 }
 
 function renderDelegationCard() {
@@ -202,6 +206,9 @@ async function refreshMetricsAndKeywords() {
     const reviewsRes = await fetch(`/api/gmb/reviews?locationId=${locId}&accountName=${encodeURIComponent(state.selectedLocation.accountName || '')}`);
     state.reviewsData = await reviewsRes.json();
     renderReviews();
+
+    // 5. Fetch Plans & Active Subscription for this location
+    await refreshPlansState();
   } catch (err) {
     console.error('Error fetching metrics:', err);
   }
@@ -756,6 +763,7 @@ function setupEventListeners() {
           // Update local state
           state.selectedLocation.managerAccessStatus = data.delegation;
           renderDelegationCard();
+          renderPlanSection();
         } else {
           showToast(data.error || 'Failed to grant managerial role', 'error');
         }
@@ -810,10 +818,200 @@ function setupEventListeners() {
     }
   });
 
+  // Toggle Plan Selection Grid button
+  document.getElementById('btn-toggle-plan-grid')?.addEventListener('click', () => {
+    state.showPlanGrid = !state.showPlanGrid;
+    renderPlanSection();
+  });
+
   // Window resize re-renders chart
   window.addEventListener('resize', () => {
     renderChart();
   });
+}
+
+// ==========================================
+// Plan Selection & Subscription Validity
+// ==========================================
+async function refreshPlansState() {
+  if (!state.selectedLocation) return;
+  try {
+    const locId = state.selectedLocation.locationId;
+    const res = await fetch(`/api/plans?locationId=${encodeURIComponent(locId)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    state.plansCatalog = data.plans || [];
+    state.activeSubscription = data.subscription || null;
+    state.selectedLocation.activePlan = state.activeSubscription;
+    state.showPlanGrid = !state.activeSubscription || state.activeSubscription.isExpired;
+    renderPlanSection();
+  } catch (err) {
+    console.error('Error loading plans:', err);
+  }
+}
+
+function formatPlanDate(isoString) {
+  if (!isoString) return '--';
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return '--';
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
+}
+
+function renderPlanSection() {
+  const loc = state.selectedLocation;
+  const sub = state.activeSubscription || loc?.activePlan || null;
+
+  const statusBadge = document.getElementById('plan-status-badge');
+  const toggleBtn = document.getElementById('btn-toggle-plan-grid');
+  const summaryEl = document.getElementById('active-plan-summary');
+  const selectorWrap = document.getElementById('plan-selector-wrap');
+  const gridEl = document.getElementById('plan-selector-grid');
+  const locNameEl = document.getElementById('plan-location-name');
+  const selectorLocEl = document.getElementById('plan-selector-location-name');
+
+  const locTitle = loc?.title || 'Selected Location';
+  if (locNameEl) locNameEl.textContent = locTitle;
+  if (selectorLocEl) selectorLocEl.textContent = locTitle;
+
+  const managerGranted = Boolean(loc?.managerAccessStatus?.granted);
+  const managerEl = document.getElementById('active-plan-manager-state');
+  if (managerEl) {
+    managerEl.textContent = managerGranted ? '🟢 Active (Manager)' : '🟡 Not Granted Yet';
+  }
+
+  if (sub && sub.planId) {
+    const isExpired = Boolean(sub.isExpired || sub.status === 'EXPIRED');
+    if (statusBadge) {
+      statusBadge.className = `status-badge ${isExpired ? 'pending' : 'active'}`;
+      statusBadge.textContent = isExpired ? '🔴 Plan Expired' : '🟢 Plan Active';
+    }
+    if (toggleBtn) {
+      toggleBtn.style.display = 'inline-flex';
+      toggleBtn.textContent = state.showPlanGrid ? 'Hide Plans' : (isExpired ? 'Renew / Select Plan' : 'Change / Upgrade Plan');
+    }
+    if (summaryEl) summaryEl.style.display = 'block';
+
+    const nameEl = document.getElementById('active-plan-name');
+    const priceEl = document.getElementById('active-plan-price');
+    const startEl = document.getElementById('active-plan-start');
+    const endEl = document.getElementById('active-plan-end');
+    const remEl = document.getElementById('active-plan-remaining');
+    const progEl = document.getElementById('active-plan-progress');
+    const progTextEl = document.getElementById('active-plan-progress-text');
+
+    if (nameEl) nameEl.textContent = sub.planName;
+    if (priceEl) priceEl.textContent = sub.priceInr > 0 ? `₹${Number(sub.priceInr).toLocaleString('en-IN')} / ${sub.durationLabel}` : `Free (${sub.durationLabel})`;
+    if (startEl) startEl.textContent = formatPlanDate(sub.activatedAt);
+    if (endEl) endEl.textContent = formatPlanDate(sub.expiresAt);
+    if (remEl) {
+      remEl.textContent = isExpired
+        ? 'Expired — Renew Required'
+        : `${sub.daysRemaining} day${sub.daysRemaining === 1 ? '' : 's'} remaining`;
+      remEl.className = `active-plan-countdown-pill ${isExpired ? 'expired' : ''}`;
+    }
+    if (progEl) progEl.style.width = `${sub.progressPercent || 0}%`;
+    if (progTextEl) {
+      progTextEl.textContent = isExpired
+        ? '100% of plan period completed'
+        : `${sub.progressPercent || 0}% of ${sub.totalDays || 30}-day period elapsed`;
+    }
+  } else {
+    if (statusBadge) {
+      statusBadge.className = 'status-badge pending';
+      statusBadge.textContent = '🟡 No Plan Selected';
+    }
+    if (toggleBtn) toggleBtn.style.display = 'none';
+    if (summaryEl) summaryEl.style.display = 'none';
+  }
+
+  const shouldShowGrid = !sub || state.showPlanGrid || sub.isExpired;
+  if (selectorWrap) {
+    selectorWrap.style.display = shouldShowGrid ? 'block' : 'none';
+  }
+
+  if (gridEl && Array.isArray(state.plansCatalog)) {
+    let pendingPlan = '';
+    try { pendingPlan = localStorage.getItem('apna_pending_plan') || ''; } catch (e) {}
+
+    gridEl.innerHTML = state.plansCatalog.map(plan => {
+      const isCurrent = Boolean(sub && !sub.isExpired && sub.planId === plan.id);
+      const isHighlighted = !sub && pendingPlan && pendingPlan === plan.id;
+      const featuresHtml = (plan.features || [])
+        .map(f => `<li>✓ ${escapeHtml(f)}</li>`)
+        .join('');
+
+      return `
+        <div class="plan-option-card ${plan.popular ? 'popular' : ''} ${isCurrent ? 'current' : ''} ${isHighlighted ? 'highlighted' : ''}">
+          <div class="plan-option-header">
+            <span class="plan-option-name">${escapeHtml(plan.name)}</span>
+            <span class="plan-option-badge">${escapeHtml(plan.badge || plan.durationLabel)}</span>
+          </div>
+          <div class="plan-option-price">${escapeHtml(plan.priceLabel)}</div>
+          <p class="plan-option-desc">${escapeHtml(plan.description)}</p>
+          <ul class="plan-option-features">${featuresHtml}</ul>
+          <button
+            type="button"
+            class="btn btn-sm ${isCurrent ? 'btn-success' : 'btn-demo'} plan-select-btn"
+            data-plan-id="${escapeHtml(plan.id)}"
+            ${isCurrent ? 'disabled' : ''}
+          >
+            ${isCurrent ? '✓ Active Plan' : `Activate ${escapeHtml(plan.durationLabel)} Plan`}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    gridEl.querySelectorAll('.plan-select-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const planId = btn.getAttribute('data-plan-id');
+        if (planId) selectAndActivatePlan(planId, btn);
+      });
+    });
+  }
+}
+
+async function selectAndActivatePlan(planId, btnEl = null) {
+  if (!state.selectedLocation) return;
+  const origText = btnEl ? btnEl.textContent : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = 'Activating...';
+  }
+
+  try {
+    const res = await fetch('/api/plans/select', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        planId,
+        locationId: state.selectedLocation.locationId,
+        locationTitle: state.selectedLocation.title || ''
+      })
+    });
+    const data = await res.json();
+    if (data.success && data.subscription) {
+      try { localStorage.removeItem('apna_pending_plan'); } catch (e) {}
+      state.activeSubscription = data.subscription;
+      state.selectedLocation.activePlan = data.subscription;
+      state.showPlanGrid = false;
+      showToast(data.message || 'Plan activated!');
+      renderPlanSection();
+    } else {
+      showToast(data.error || 'Could not activate plan', 'error');
+    }
+  } catch (err) {
+    console.error('Plan activation error:', err);
+    showToast('Failed to activate plan', 'error');
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = origText;
+    }
+  }
 }
 
 // Auto-run when DOM is ready

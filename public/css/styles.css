@@ -4069,3 +4069,254 @@ h1, h2, h3, h4, h5, h6 {
   gap: 1rem;
   flex-wrap: wrap;
 }
+
+
+/* ==========================================
+   Growth Plan Selection & Validity Dates
+   ========================================== */
+.plan-management-box {
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFFFFF 55%, #FAF5FF 100%);
+  border: 2px solid #F97316;
+  box-shadow: 0 12px 34px rgba(249, 115, 22, 0.14), 0 4px 12px rgba(76, 29, 149, 0.08);
+}
+
+.plan-management-box .box-header {
+  background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 62%, #EA580C 100%);
+  border-bottom: none;
+  padding: 1.25rem 1.6rem;
+}
+
+.plan-management-box .box-title {
+  color: #FFFFFF;
+}
+
+.plan-management-box .box-header .status-badge.active {
+  background-color: #ECFDF5;
+  color: #047857;
+  border: 1px solid #6EE7B7;
+  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
+}
+
+.plan-management-box .box-header .status-badge.pending {
+  background-color: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #FCD34D;
+}
+
+.plan-management-box .box-header .btn-demo {
+  background: #FFFFFF;
+  color: #4C1D95;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.plan-management-box .box-header .btn-demo:hover {
+  background: #FFF7ED;
+  color: #EA580C;
+}
+
+.active-plan-summary {
+  background: #FFFFFF;
+  border: 1.5px solid #FDBA74;
+  border-radius: 14px;
+  padding: 1.35rem 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 6px 18px rgba(249, 115, 22, 0.08);
+}
+
+.active-plan-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.active-plan-eyebrow {
+  font-size: 0.8rem;
+  color: #64748B;
+  margin-bottom: 0.3rem;
+}
+
+.active-plan-headline {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1E1B4B;
+}
+
+.active-plan-price-pill {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #4C1D95;
+  background: #FFFFFF;
+  border: 1px solid #D8B4FE;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+}
+
+.active-plan-countdown-pill {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+}
+
+.active-plan-countdown-pill.expired {
+  color: #B91C1C;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.plan-dates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.plan-date-tile {
+  background: #FFFBF5;
+  border: 1px solid #FED7AA;
+  border-left: 4px solid #F97316;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.plan-date-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.plan-date-value {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #1E1B4B;
+}
+
+.plan-progress-wrap {
+  margin-top: 0.35rem;
+}
+
+.plan-progress-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(76, 29, 149, 0.1);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.plan-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4C1D95, #F97316);
+  border-radius: 9999px;
+  transition: width 0.35s ease;
+}
+
+.plan-progress-caption {
+  font-size: 0.76rem;
+  color: #64748B;
+  margin-top: 0.35rem;
+  font-weight: 600;
+}
+
+.plan-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+}
+
+.plan-option-card {
+  background: #FAF5FF;
+  border: 1px solid #E9D5FF;
+  border-radius: 14px;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.7rem;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.plan-option-card:hover {
+  transform: translateY(-2px);
+  border-color: #A855F7;
+  box-shadow: 0 10px 24px rgba(76, 29, 149, 0.08);
+}
+
+.plan-option-card.popular {
+  background: #FFFFFF;
+  border-color: #F97316;
+  box-shadow: 0 8px 22px rgba(249, 115, 22, 0.1);
+}
+
+.plan-option-card.current {
+  background: #FFFFFF;
+  border: 2px solid #10b981;
+}
+
+.plan-option-card.highlighted {
+  border: 2px solid #4C1D95;
+}
+
+.plan-option-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.plan-option-name {
+  font-weight: 800;
+  font-size: 1rem;
+  color: #1E1B4B;
+}
+
+.plan-option-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.18rem 0.55rem;
+  border-radius: 9999px;
+  background: rgba(76, 29, 149, 0.1);
+  color: #4C1D95;
+}
+
+.plan-option-price {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #F97316;
+}
+
+.plan-option-desc {
+  font-size: 0.8rem;
+  color: #64748B;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.plan-option-features {
+  list-style: none;
+  padding: 0;
+  margin: 0.2rem 0 0.5rem 0;
+  font-size: 0.8rem;
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.plan-select-btn {
+  width: 100%;
+  justify-content: center;
+}
