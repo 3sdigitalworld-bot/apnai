@@ -122,18 +122,8 @@ module.exports = {
   MATCHED_SECRET_KEY: getMatchedKey(CLIENT_SECRET_ALIASES),
   AGENCY_MANAGER_EMAIL: getEnv(['AGENCY_MANAGER_EMAIL', 'AGENCY_EMAIL'], 'vandanatewari83@gmail.com'),
   AGENCY_ACCOUNT_ID: getEnv(['AGENCY_ACCOUNT_ID'], ''),
-  AGENCY_ADMIN_KEY: getEnv(['AGENCY_ADMIN_KEY'], ''),
   SESSION_SECRET: getEnv(['SESSION_SECRET'], 'gmb-secret-salt-2026'),
   ENABLE_DEMO_MODE: process.env.ENABLE_DEMO_MODE !== 'false',
-
-  // Meta / Facebook & Instagram OAuth
-  META_APP_ID: getEnv(['META_APP_ID', 'FACEBOOK_APP_ID', 'FB_APP_ID'], ''),
-  META_APP_SECRET: getEnv(['META_APP_SECRET', 'FACEBOOK_APP_SECRET', 'FB_APP_SECRET'], ''),
-  META_REDIRECT_URI: getEnv(['META_REDIRECT_URI', 'FACEBOOK_REDIRECT_URI'], ''),
-  META_GRAPH_VERSION: getEnv(['META_GRAPH_VERSION'], 'v21.0'),
-  INSTAGRAM_APP_ID: getEnv(['INSTAGRAM_APP_ID', 'IG_APP_ID'], ''),
-  INSTAGRAM_APP_SECRET: getEnv(['INSTAGRAM_APP_SECRET', 'IG_APP_SECRET'], ''),
-  INSTAGRAM_REDIRECT_URI: getEnv(['INSTAGRAM_REDIRECT_URI', 'IG_REDIRECT_URI'], ''),
 
   // Google Sheets Database Config (Webhook URL OR Service Account)
   GOOGLE_SHEETS_WEBHOOK_URL: getEnv(['GOOGLE_SHEETS_WEBHOOK_URL', 'SHEETS_WEBHOOK_URL'], ''),
@@ -148,29 +138,5 @@ module.exports = {
     'email',
     'profile',
     'https://www.googleapis.com/auth/business.manage'
-  ],
-
-  // Facebook OAuth Scopes (Page posting + insights)
-  FACEBOOK_OAUTH_SCOPES: [
-    'pages_show_list',
-    'pages_read_engagement',
-    'pages_manage_posts',
-    'read_insights'
-  ],
-
-  // Direct Instagram Login Scopes (IG posting + insights)
-  INSTAGRAM_OAUTH_SCOPES: [
-    'instagram_business_basic',
-    'instagram_business_content_publish',
-    'instagram_business_manage_insights'
-  ],
-
-  // Fallback Instagram via Facebook Login Scopes (if INSTAGRAM_APP_ID is omitted)
-  INSTAGRAM_VIA_FB_SCOPES: [
-    'pages_show_list',
-    'pages_read_engagement',
-    'instagram_basic',
-    'instagram_content_publish',
-    'instagram_manage_insights'
   ]
 };
