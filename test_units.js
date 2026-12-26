@@ -262,6 +262,20 @@ assert.strictEqual(
 const starterDates = plansUtil.calculatePlanDates(plansUtil.getPlanById('starter_1m'), startJan);
 assert.strictEqual(new Date(starterDates.expiresAt).getUTCMonth(), 1); // Feb (month clamping)
 
+const pendingSub = plansUtil.computeSubscriptionStatus({
+  planId: 'growth_6m',
+  planName: '6 Month Plan',
+  status: 'PENDING',
+  activatedAt: '',
+  expiresAt: ''
+});
+assert.strictEqual(pendingSub.status, 'PENDING');
+assert.strictEqual(pendingSub.isPending, true);
+assert.strictEqual(pendingSub.isActive, false);
+assert.strictEqual(pendingSub.activatedAt, '');
+assert.strictEqual(pendingSub.expiresAt, '');
+assert.strictEqual(pendingSub.daysRemaining, null);
+
 const activeSub = plansUtil.computeSubscriptionStatus({
   planId: 'growth_6m',
   planName: '6 Month Plan',
@@ -270,6 +284,8 @@ const activeSub = plansUtil.computeSubscriptionStatus({
   status: 'ACTIVE'
 });
 assert.strictEqual(activeSub.status, 'ACTIVE');
+assert.strictEqual(activeSub.isActive, true);
+assert.strictEqual(activeSub.isPending, false);
 assert.strictEqual(activeSub.isExpired, false);
 assert(activeSub.daysRemaining >= 9 && activeSub.daysRemaining <= 11);
 
@@ -349,6 +365,7 @@ function httpRequest(port, method, reqPath, body = null, cookie = '') {
     assert.strictEqual(plansRes.status, 200);
     assert.strictEqual(plansRes.json.plans.length, 4);
 
+    // 1. User selects a plan -> becomes PENDING with empty start/end dates
     const selRes = await httpRequest(port, 'POST', '/api/plans/select', {
       planId: 'growth_6m',
       locationId: 'loc_982741982',
@@ -357,16 +374,48 @@ function httpRequest(port, method, reqPath, body = null, cookie = '') {
     assert.strictEqual(selRes.status, 200);
     assert.strictEqual(selRes.json.success, true);
     assert.strictEqual(selRes.json.subscription.planId, 'growth_6m');
-    assert.strictEqual(selRes.json.subscription.status, 'ACTIVE');
-    assert.strictEqual(selRes.json.subscription.managerGranted, true);
-    assert(selRes.json.subscription.activatedAt);
-    assert(selRes.json.subscription.expiresAt);
-    assert(selRes.json.subscription.daysRemaining >= 175);
+    assert.strictEqual(selRes.json.subscription.status, 'PENDING');
+    assert.strictEqual(selRes.json.subscription.isPending, true);
+    assert.strictEqual(selRes.json.subscription.activatedAt, '');
+    assert.strictEqual(selRes.json.subscription.expiresAt, '');
+    assert.strictEqual(selRes.json.subscription.daysRemaining, null);
+
+    // 2. Agency activates the pending plan -> becomes ACTIVE and populates dates
+    const actRes = await httpRequest(port, 'POST', '/api/plans/activate', {
+      targetUserId: 'demo_user_apex_health',
+      locationId: 'loc_982741982',
+      planId: 'growth_6m'
+    }, cookieVal);
+    assert.strictEqual(actRes.status, 200);
+    assert.strictEqual(actRes.json.success, true);
+    assert.strictEqual(actRes.json.subscription.status, 'ACTIVE');
+    assert.strictEqual(actRes.json.subscription.isActive, true);
+    assert.strictEqual(actRes.json.subscription.managerGranted, true);
+    assert(actRes.json.subscription.activatedAt);
+    assert(actRes.json.subscription.expiresAt);
+    assert(actRes.json.subscription.daysRemaining >= 175);
+
+    // 3. Simulate editing status directly in Google Sheets from PENDING to ACTIVE (without typing dates)
+    db.saveSubscription('demo_user_apex_health', 'loc_718293041', {
+      planId: 'starter_1m',
+      planName: 'Starter',
+      priceInr: 799,
+      durationLabel: '1 Month',
+      status: 'ACTIVE',
+      activatedAt: '',
+      expiresAt: ''
+    });
+    const backfillRes = await httpRequest(port, 'GET', '/api/plans?locationId=loc_718293041', null, cookieVal);
+    assert.strictEqual(backfillRes.status, 200);
+    assert.strictEqual(backfillRes.json.subscription.status, 'ACTIVE');
+    assert(backfillRes.json.subscription.activatedAt);
+    assert(backfillRes.json.subscription.expiresAt);
 
     const locRes = await httpRequest(port, 'GET', '/api/gmb/locations', null, cookieVal);
     assert.strictEqual(locRes.status, 200);
     const loc1 = locRes.json.locations.find(l => l.locationId === 'loc_982741982');
     assert.strictEqual(loc1.activePlan.planId, 'growth_6m');
+    assert.strictEqual(loc1.activePlan.status, 'ACTIVE');
 
     const postRes = await httpRequest(port, 'POST', '/api/gmb/posts', {
       locationId: 'loc_982741982',

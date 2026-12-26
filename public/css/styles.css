@@ -4175,6 +4175,39 @@ h1, h2, h3, h4, h5, h6 {
   border-color: rgba(239, 68, 68, 0.35);
 }
 
+.active-plan-countdown-pill.pending {
+  color: #B45309;
+  background: #FEF3C7;
+  border-color: #FCD34D;
+}
+
+.pending-plan-notice {
+  margin-top: 0.9rem;
+  padding: 0.95rem 1.1rem;
+  background: #FFFBEB;
+  border: 1px solid #FCD34D;
+  border-radius: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.pending-plan-text {
+  font-size: 0.85rem;
+  color: #78350F;
+  line-height: 1.45;
+  max-width: 620px;
+}
+
+.pending-plan-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
 .plan-dates-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));

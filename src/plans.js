@@ -105,10 +105,28 @@ function calculatePlanDates(plan, startDate = new Date()) {
 }
 
 /**
- * Enriches a stored subscription record with live status, days remaining, and progress percentage
+ * Enriches a stored subscription record with live status, days remaining, and progress percentage.
+ * Dates are only active/computed once status is ACTIVE (or EXPIRED); PENDING plans keep dates empty.
  */
 function computeSubscriptionStatus(sub, nowMs = Date.now()) {
   if (!sub || !sub.planId) return null;
+
+  const rawStatus = String(sub.status || 'PENDING').toUpperCase();
+
+  if (rawStatus === 'PENDING' || !sub.activatedAt || !sub.expiresAt) {
+    return {
+      ...sub,
+      status: rawStatus === 'ACTIVE' ? 'PENDING' : rawStatus,
+      isPending: rawStatus === 'PENDING' || !sub.activatedAt || !sub.expiresAt,
+      isActive: false,
+      isExpired: false,
+      activatedAt: '',
+      expiresAt: '',
+      daysRemaining: null,
+      totalDays: 0,
+      progressPercent: 0
+    };
+  }
 
   const startMs = new Date(sub.activatedAt).getTime();
   const endMs = new Date(sub.expiresAt).getTime();
@@ -117,7 +135,6 @@ function computeSubscriptionStatus(sub, nowMs = Date.now()) {
   const elapsedMs = Math.max(0, Math.min(totalMs, nowMs - startMs));
 
   const isExpired = nowMs >= endMs;
-  const rawStatus = String(sub.status || 'ACTIVE').toUpperCase();
   const effectiveStatus = (rawStatus === 'ACTIVE' && isExpired) ? 'EXPIRED' : rawStatus;
 
   const daysRemaining = isExpired ? 0 : Math.ceil(remainingMs / 86400000);
@@ -127,6 +144,8 @@ function computeSubscriptionStatus(sub, nowMs = Date.now()) {
   return {
     ...sub,
     status: effectiveStatus,
+    isPending: false,
+    isActive: effectiveStatus === 'ACTIVE',
     isExpired,
     daysRemaining,
     totalDays,

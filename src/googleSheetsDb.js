@@ -309,9 +309,9 @@ function parseTableRows(userRows = [], delegRows = [], subRows = [], postRows = 
       planName: planName || '',
       priceInr: Number(priceInrStr) || 0,
       durationLabel: durationLabel || '',
-      status: status || 'ACTIVE',
-      activatedAt: activatedAt || new Date().toISOString(),
-      expiresAt: expiresAt || new Date().toISOString(),
+      status: status || 'PENDING',
+      activatedAt: activatedAt || '',
+      expiresAt: expiresAt || '',
       managerGranted: managerGrantedStr === true || String(managerGrantedStr) === 'true',
       updatedAt: updatedAt || new Date().toISOString()
     };

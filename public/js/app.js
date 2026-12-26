@@ -824,6 +824,15 @@ function setupEventListeners() {
     renderPlanSection();
   });
 
+  // Refresh Plan Status (pulls latest from Google Sheet)
+  document.getElementById('btn-refresh-plan-status')?.addEventListener('click', async () => {
+    await refreshPlansState(true);
+    showToast('Plan status synced!');
+  });
+
+  // Agency Approve & Activate Plan button (visible for Agency Manager / Demo Sandbox)
+  document.getElementById('btn-approve-plan')?.addEventListener('click', activatePendingPlanAsAgency);
+
   // Window resize re-renders chart
   window.addEventListener('resize', () => {
     renderChart();
@@ -833,11 +842,12 @@ function setupEventListeners() {
 // ==========================================
 // Plan Selection & Subscription Validity
 // ==========================================
-async function refreshPlansState() {
+async function refreshPlansState(forceRefresh = false) {
   if (!state.selectedLocation) return;
   try {
     const locId = state.selectedLocation.locationId;
-    const res = await fetch(`/api/plans?locationId=${encodeURIComponent(locId)}`);
+    const refreshParam = forceRefresh ? '&refresh=1' : '';
+    const res = await fetch(`/api/plans?locationId=${encodeURIComponent(locId)}${refreshParam}`);
     if (!res.ok) return;
     const data = await res.json();
     state.plansCatalog = data.plans || [];
@@ -884,40 +894,73 @@ function renderPlanSection() {
   }
 
   if (sub && sub.planId) {
-    const isExpired = Boolean(sub.isExpired || sub.status === 'EXPIRED');
+    const isPending = Boolean(sub.isPending || sub.status === 'PENDING');
+    const isExpired = Boolean(!isPending && (sub.isExpired || sub.status === 'EXPIRED'));
+
     if (statusBadge) {
-      statusBadge.className = `status-badge ${isExpired ? 'pending' : 'active'}`;
-      statusBadge.textContent = isExpired ? '🔴 Plan Expired' : '🟢 Plan Active';
+      statusBadge.className = `status-badge ${(isPending || isExpired) ? 'pending' : 'active'}`;
+      statusBadge.textContent = isPending
+        ? '🟡 Pending Activation'
+        : (isExpired ? '🔴 Plan Expired' : '🟢 Plan Active');
     }
     if (toggleBtn) {
       toggleBtn.style.display = 'inline-flex';
-      toggleBtn.textContent = state.showPlanGrid ? 'Hide Plans' : (isExpired ? 'Renew / Select Plan' : 'Change / Upgrade Plan');
+      toggleBtn.textContent = state.showPlanGrid
+        ? 'Hide Plans'
+        : (isPending ? 'Change Selected Plan' : (isExpired ? 'Renew / Select Plan' : 'Change / Upgrade Plan'));
     }
     if (summaryEl) summaryEl.style.display = 'block';
+
+    const eyebrowEl = document.getElementById('active-plan-eyebrow');
+    if (eyebrowEl) {
+      eyebrowEl.innerHTML = isPending
+        ? `Requested Plan (Pending Approval) for <strong>${escapeHtml(locTitle)}</strong>`
+        : `Active Subscription for <strong>${escapeHtml(locTitle)}</strong>`;
+    }
 
     const nameEl = document.getElementById('active-plan-name');
     const priceEl = document.getElementById('active-plan-price');
     const startEl = document.getElementById('active-plan-start');
     const endEl = document.getElementById('active-plan-end');
     const remEl = document.getElementById('active-plan-remaining');
+    const progWrapEl = document.getElementById('plan-progress-wrap');
     const progEl = document.getElementById('active-plan-progress');
     const progTextEl = document.getElementById('active-plan-progress-text');
+    const pendingNoticeEl = document.getElementById('pending-plan-notice');
+    const approveBtn = document.getElementById('btn-approve-plan');
 
     if (nameEl) nameEl.textContent = sub.planName;
     if (priceEl) priceEl.textContent = sub.priceInr > 0 ? `₹${Number(sub.priceInr).toLocaleString('en-IN')} / ${sub.durationLabel}` : `Free (${sub.durationLabel})`;
-    if (startEl) startEl.textContent = formatPlanDate(sub.activatedAt);
-    if (endEl) endEl.textContent = formatPlanDate(sub.expiresAt);
-    if (remEl) {
-      remEl.textContent = isExpired
-        ? 'Expired — Renew Required'
-        : `${sub.daysRemaining} day${sub.daysRemaining === 1 ? '' : 's'} remaining`;
-      remEl.className = `active-plan-countdown-pill ${isExpired ? 'expired' : ''}`;
-    }
-    if (progEl) progEl.style.width = `${sub.progressPercent || 0}%`;
-    if (progTextEl) {
-      progTextEl.textContent = isExpired
-        ? '100% of plan period completed'
-        : `${sub.progressPercent || 0}% of ${sub.totalDays || 30}-day period elapsed`;
+
+    if (isPending) {
+      if (startEl) startEl.textContent = 'Awaiting Activation';
+      if (endEl) endEl.textContent = 'Starts Once Approved';
+      if (remEl) {
+        remEl.textContent = '⏳ Pending Agency Approval';
+        remEl.className = 'active-plan-countdown-pill pending';
+      }
+      if (progWrapEl) progWrapEl.style.display = 'none';
+      if (pendingNoticeEl) pendingNoticeEl.style.display = 'flex';
+      if (approveBtn) {
+        approveBtn.style.display = state.user?.isAgencyAdmin ? 'inline-flex' : 'none';
+      }
+    } else {
+      if (startEl) startEl.textContent = formatPlanDate(sub.activatedAt);
+      if (endEl) endEl.textContent = formatPlanDate(sub.expiresAt);
+      if (remEl) {
+        remEl.textContent = isExpired
+          ? 'Expired — Renew Required'
+          : `${sub.daysRemaining} day${sub.daysRemaining === 1 ? '' : 's'} remaining`;
+        remEl.className = `active-plan-countdown-pill ${isExpired ? 'expired' : ''}`;
+      }
+      if (progWrapEl) progWrapEl.style.display = 'block';
+      if (progEl) progEl.style.width = `${sub.progressPercent || 0}%`;
+      if (progTextEl) {
+        progTextEl.textContent = isExpired
+          ? '100% of plan period completed'
+          : `${sub.progressPercent || 0}% of ${sub.totalDays || 30}-day period elapsed`;
+      }
+      if (pendingNoticeEl) pendingNoticeEl.style.display = 'none';
     }
   } else {
     if (statusBadge) {
@@ -938,14 +981,28 @@ function renderPlanSection() {
     try { pendingPlan = localStorage.getItem('apna_pending_plan') || ''; } catch (e) {}
 
     gridEl.innerHTML = state.plansCatalog.map(plan => {
-      const isCurrent = Boolean(sub && !sub.isExpired && sub.planId === plan.id);
+      const isCurrentActive = Boolean(sub && sub.isActive && sub.planId === plan.id);
+      const isCurrentPending = Boolean(sub && sub.isPending && sub.planId === plan.id);
       const isHighlighted = !sub && pendingPlan && pendingPlan === plan.id;
       const featuresHtml = (plan.features || [])
         .map(f => `<li>✓ ${escapeHtml(f)}</li>`)
         .join('');
 
+      let btnLabel = `Select ${escapeHtml(plan.durationLabel)} Plan`;
+      let btnClass = 'btn-demo';
+      let disabledAttr = '';
+      if (isCurrentActive) {
+        btnLabel = '✓ Active Plan';
+        btnClass = 'btn-success';
+        disabledAttr = 'disabled';
+      } else if (isCurrentPending) {
+        btnLabel = '⏳ Pending Approval';
+        btnClass = 'btn-google';
+        disabledAttr = 'disabled';
+      }
+
       return `
-        <div class="plan-option-card ${plan.popular ? 'popular' : ''} ${isCurrent ? 'current' : ''} ${isHighlighted ? 'highlighted' : ''}">
+        <div class="plan-option-card ${plan.popular ? 'popular' : ''} ${isCurrentActive ? 'current' : ''} ${isHighlighted ? 'highlighted' : ''}">
           <div class="plan-option-header">
             <span class="plan-option-name">${escapeHtml(plan.name)}</span>
             <span class="plan-option-badge">${escapeHtml(plan.badge || plan.durationLabel)}</span>
@@ -955,11 +1012,11 @@ function renderPlanSection() {
           <ul class="plan-option-features">${featuresHtml}</ul>
           <button
             type="button"
-            class="btn btn-sm ${isCurrent ? 'btn-success' : 'btn-demo'} plan-select-btn"
+            class="btn btn-sm ${btnClass} plan-select-btn"
             data-plan-id="${escapeHtml(plan.id)}"
-            ${isCurrent ? 'disabled' : ''}
+            ${disabledAttr}
           >
-            ${isCurrent ? '✓ Active Plan' : `Activate ${escapeHtml(plan.durationLabel)} Plan`}
+            ${btnLabel}
           </button>
         </div>
       `;
@@ -979,7 +1036,7 @@ async function selectAndActivatePlan(planId, btnEl = null) {
   const origText = btnEl ? btnEl.textContent : '';
   if (btnEl) {
     btnEl.disabled = true;
-    btnEl.textContent = 'Activating...';
+    btnEl.textContent = 'Submitting...';
   }
 
   try {
@@ -998,18 +1055,55 @@ async function selectAndActivatePlan(planId, btnEl = null) {
       state.activeSubscription = data.subscription;
       state.selectedLocation.activePlan = data.subscription;
       state.showPlanGrid = false;
-      showToast(data.message || 'Plan activated!');
+      showToast(data.message || 'Plan submitted as Pending!');
       renderPlanSection();
     } else {
-      showToast(data.error || 'Could not activate plan', 'error');
+      showToast(data.error || 'Could not select plan', 'error');
     }
   } catch (err) {
-    console.error('Plan activation error:', err);
-    showToast('Failed to activate plan', 'error');
+    console.error('Plan selection error:', err);
+    showToast('Failed to select plan', 'error');
   } finally {
     if (btnEl) {
       btnEl.disabled = false;
       btnEl.textContent = origText;
+    }
+  }
+}
+
+async function activatePendingPlanAsAgency() {
+  if (!state.selectedLocation || !state.activeSubscription) return;
+  const btn = document.getElementById('btn-approve-plan');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Activating...';
+  }
+  try {
+    const res = await fetch('/api/plans/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        targetUserId: state.user?.id,
+        locationId: state.selectedLocation.locationId,
+        planId: state.activeSubscription.planId,
+        locationTitle: state.selectedLocation.title || ''
+      })
+    });
+    const data = await res.json();
+    if (data.success && data.subscription) {
+      state.activeSubscription = data.subscription;
+      state.selectedLocation.activePlan = data.subscription;
+      showToast(data.message || 'Plan activated!');
+      renderPlanSection();
+    } else {
+      showToast(data.error || 'Failed to activate plan', 'error');
+    }
+  } catch (err) {
+    showToast('Error activating plan', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '✓ Activate Plan (Agency)';
     }
   }
 }

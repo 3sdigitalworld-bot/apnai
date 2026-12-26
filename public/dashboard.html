@@ -132,17 +132,17 @@
       </div>
 
       <div class="box-body">
-        <!-- Active Plan Summary (Shown once a plan is selected) -->
+        <!-- Active / Pending Plan Summary (Shown once a plan is selected) -->
         <div id="active-plan-summary" class="active-plan-summary" style="display: none;">
           <div class="active-plan-top">
             <div>
-              <div class="active-plan-eyebrow">Active Subscription for <strong id="plan-location-name">Selected Location</strong></div>
+              <div class="active-plan-eyebrow" id="active-plan-eyebrow">Subscription for <strong id="plan-location-name">Selected Location</strong></div>
               <div class="active-plan-headline">
                 <span id="active-plan-name">--</span>
                 <span id="active-plan-price" class="active-plan-price-pill">--</span>
               </div>
             </div>
-            <div class="active-plan-countdown-pill" id="active-plan-remaining">-- days remaining</div>
+            <div class="active-plan-countdown-pill" id="active-plan-remaining">--</div>
           </div>
 
           <div class="plan-dates-grid">
@@ -160,7 +160,18 @@
             </div>
           </div>
 
-          <div class="plan-progress-wrap">
+          <div id="pending-plan-notice" class="pending-plan-notice" style="display: none;">
+            <div class="pending-plan-text">
+              ⏳ <strong>Pending Approval:</strong> Your plan request has been recorded. Once activated by Apna Business AI, your Start &amp; End dates will appear here automatically.
+            </div>
+            <div class="pending-plan-actions">
+              <button id="btn-refresh-plan-status" type="button" class="btn btn-sm btn-google">↻ Refresh Status</button>
+              <a href="https://wa.me/916389084862?text=Hi%2C%20I%20have%20selected%20a%20plan%20on%20Apna%20Business%20AI.%20Please%20activate%20it." target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">💬 Confirm on WhatsApp</a>
+              <button id="btn-approve-plan" type="button" class="btn btn-sm btn-demo" style="display: none;">✓ Activate Plan (Agency)</button>
+            </div>
+          </div>
+
+          <div id="plan-progress-wrap" class="plan-progress-wrap">
             <div class="plan-progress-track">
               <div id="active-plan-progress" class="plan-progress-fill" style="width: 0%;"></div>
             </div>
@@ -171,7 +182,7 @@
         <!-- Plan Selection Cards (Shown when no plan selected or when upgrading) -->
         <div id="plan-selector-wrap">
           <p id="plan-selector-hint" style="font-size: 0.88rem; color: #64748B; margin-top: 0; margin-bottom: 1.15rem;">
-            Select a plan for <strong id="plan-selector-location-name">this business location</strong> to activate it immediately and track your start &amp; end dates.
+            Select a plan for <strong id="plan-selector-location-name">this business location</strong>. Your selection will be saved as <strong>Pending</strong> until activated by our team, after which your start &amp; end dates will display here.
           </p>
           <div id="plan-selector-grid" class="plan-selector-grid">
             <!-- Dynamically populated -->

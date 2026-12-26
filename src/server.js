@@ -110,6 +110,44 @@ function getAuthUser(req) {
 }
 
 /**
+ * Checks whether the current user/request is authorized as Agency Admin to activate plans
+ */
+function isAgencyAuthorized(req, user) {
+  if (config.AGENCY_ADMIN_KEY && req.headers['x-agency-key'] === config.AGENCY_ADMIN_KEY) {
+    return true;
+  }
+  if (!user) return false;
+  if (user.isDemo) return true; // Allows testing full Pending -> Active approval flow in Demo Sandbox
+  if (user.email && config.AGENCY_MANAGER_EMAIL) {
+    return user.email.toLowerCase() === config.AGENCY_MANAGER_EMAIL.toLowerCase();
+  }
+  return false;
+}
+
+/**
+ * Resolves subscription and automatically populates start/end dates if an admin changed status to ACTIVE in Google Sheets
+ */
+async function resolveAndBackfillSubscription(userId, locationId) {
+  const sub = db.getSubscription(userId, locationId);
+  if (!sub) return null;
+
+  if (String(sub.status).toUpperCase() === 'ACTIVE' && (!sub.activatedAt || !sub.expiresAt)) {
+    const plan = plansUtil.getPlanById(sub.planId);
+    if (plan) {
+      const start = sub.activatedAt ? new Date(sub.activatedAt) : new Date();
+      const dates = plansUtil.calculatePlanDates(plan, start);
+      const updated = await db.persistSubscription(userId, locationId, {
+        ...sub,
+        activatedAt: dates.activatedAt,
+        expiresAt: dates.expiresAt
+      });
+      return plansUtil.computeSubscriptionStatus(updated);
+    }
+  }
+  return plansUtil.computeSubscriptionStatus(sub);
+}
+
+/**
  * Helper to determine detected canonical Base URL
  */
 function getDetectedBaseUrl(req) {
@@ -353,6 +391,7 @@ const requestHandler = async (req, res) => {
         name: user.name,
         picture: user.picture,
         isDemo: Boolean(user.isDemo),
+        isAgencyAdmin: isAgencyAuthorized(req, user),
         agencyManagerEmail: config.AGENCY_MANAGER_EMAIL
       });
     }
@@ -365,16 +404,17 @@ const requestHandler = async (req, res) => {
       }
 
       if (user.isDemo) {
-        // Return demo businesses with delegation status from DB
-        const locations = mockData.MOCK_BUSINESSES.map(loc => {
+        // Return demo businesses with delegation status and plan status from DB
+        const locations = [];
+        for (const loc of mockData.MOCK_BUSINESSES) {
           const deleg = db.getDelegation(loc.locationId);
-          const sub = db.getSubscription(user.id, loc.locationId);
-          return {
+          const activePlan = await resolveAndBackfillSubscription(user.id, loc.locationId);
+          locations.push({
             ...loc,
             managerAccessStatus: deleg || loc.managerAccessStatus,
-            activePlan: plansUtil.computeSubscriptionStatus(sub)
-          };
-        });
+            activePlan
+          });
+        }
         return sendJson(res, 200, { locations });
       }
 
@@ -429,7 +469,7 @@ const requestHandler = async (req, res) => {
                 managerEmail: '',
                 grantedAt: null
               },
-              activePlan: plansUtil.computeSubscriptionStatus(db.getSubscription(user.id, l.locationId))
+              activePlan: await resolveAndBackfillSubscription(user.id, l.locationId)
             });
           }
         }
@@ -829,15 +869,18 @@ const requestHandler = async (req, res) => {
       if (!user) {
         return sendJson(res, 401, { error: 'Not authenticated' });
       }
+      if (parsedUrl.searchParams.get('refresh') === '1' && db.isSheetsEnabled()) {
+        await db.ensureSynced(true);
+      }
       const locationId = parsedUrl.searchParams.get('locationId') || '';
-      const sub = locationId ? db.getSubscription(user.id, locationId) : null;
+      const subscription = locationId ? await resolveAndBackfillSubscription(user.id, locationId) : null;
       return sendJson(res, 200, {
         plans: plansUtil.getAllPlans(),
-        subscription: plansUtil.computeSubscriptionStatus(sub)
+        subscription
       });
     }
 
-    // 13. Select & Activate Plan (Instant Activation with Start & End Dates)
+    // 13. Select Plan (Starts as PENDING with blank dates until Agency sets it ACTIVE)
     if (pathname === '/api/plans/select' && method === 'POST') {
       const user = getAuthUser(req);
       if (!user) {
@@ -856,12 +899,58 @@ const requestHandler = async (req, res) => {
         return sendJson(res, 400, { error: `Unknown planId: ${planId}` });
       }
 
-      const { activatedAt, expiresAt } = plansUtil.calculatePlanDates(plan, new Date());
       const deleg = db.getDelegation(locationId);
 
       const saved = await db.persistSubscription(user.id, locationId, {
         email: user.email || '',
         locationTitle: String(locationTitle || '').trim(),
+        planId: plan.id,
+        planName: plan.name,
+        priceInr: plan.priceInr,
+        durationLabel: plan.durationLabel,
+        status: 'PENDING',
+        activatedAt: '',
+        expiresAt: '',
+        requestedAt: new Date().toISOString(),
+        managerGranted: Boolean(deleg && deleg.granted)
+      });
+
+      const enriched = plansUtil.computeSubscriptionStatus(saved);
+      return sendJson(res, 200, {
+        success: true,
+        message: `${plan.name} selected! Status is Pending until activated by Apna Business AI.`,
+        subscription: enriched
+      });
+    }
+
+    // 14. Agency Activate Plan (Sets status to ACTIVE and starts Start/End dates)
+    if (pathname === '/api/plans/activate' && method === 'POST') {
+      const user = getAuthUser(req);
+      if (!isAgencyAuthorized(req, user)) {
+        return sendJson(res, 403, { error: 'Only the Agency Manager can activate plans.' });
+      }
+
+      const body = await parseBody(req);
+      const targetUserId = body.targetUserId || user?.id;
+      const locationId = body.locationId;
+      if (!targetUserId || !locationId) {
+        return sendJson(res, 400, { error: 'targetUserId and locationId are required' });
+      }
+
+      const existing = db.getSubscription(targetUserId, locationId);
+      const planId = body.planId || existing?.planId;
+      const plan = plansUtil.getPlanById(planId);
+      if (!plan) {
+        return sendJson(res, 400, { error: 'No valid plan selected for this location yet.' });
+      }
+
+      const startDate = body.activatedAt ? new Date(body.activatedAt) : new Date();
+      const { activatedAt, expiresAt } = plansUtil.calculatePlanDates(plan, startDate);
+      const deleg = db.getDelegation(locationId);
+
+      const saved = await db.persistSubscription(targetUserId, locationId, {
+        email: existing?.email || user?.email || '',
+        locationTitle: body.locationTitle || existing?.locationTitle || '',
         planId: plan.id,
         planName: plan.name,
         priceInr: plan.priceInr,
@@ -875,7 +964,7 @@ const requestHandler = async (req, res) => {
       const enriched = plansUtil.computeSubscriptionStatus(saved);
       return sendJson(res, 200, {
         success: true,
-        message: `${plan.name} activated! Valid until ${new Date(expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+        message: `${plan.name} is now ACTIVE until ${new Date(expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
         subscription: enriched
       });
     }
