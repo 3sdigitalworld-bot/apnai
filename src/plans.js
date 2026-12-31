@@ -16,19 +16,19 @@ const PLANS = [
     ]
   },
   {
-    id: 'starter_1m',
-    name: 'Starter',
-    badge: 'Monthly',
-    priceInr: 799,
-    priceLabel: '₹799 / month',
+    id: 'growth_3m',
+    name: '3 Month Plan',
+    badge: 'Quarterly',
+    priceInr: 3999,
+    priceLabel: '₹3,999 / 3 Months',
     durationDays: 0,
-    durationMonths: 1,
-    durationLabel: '1 Month',
-    description: 'Essential monthly local SEO growth for growing shops & clinics.',
+    durationMonths: 3,
+    durationLabel: '3 Months',
+    description: '90-day local SEO growth engine built for consistent Google Maps ranking & calls.',
     features: [
-      '10 AI-Powered GMB Posts / month',
-      '20 Photos & 5 Videos / month',
-      'Review Replies within 24 hours'
+      '15 AI-Powered GMB Posts / month',
+      '30 Photos & 10 Videos / month',
+      'Local Keyword Analysis & Review Replies'
     ]
   },
   {
@@ -66,12 +66,27 @@ const PLANS = [
   }
 ];
 
+const LEGACY_PLANS = [
+  {
+    id: 'starter_1m',
+    name: 'Starter (Legacy 1 Month)',
+    badge: 'Legacy',
+    priceInr: 799,
+    priceLabel: '₹799 / month',
+    durationDays: 0,
+    durationMonths: 1,
+    durationLabel: '1 Month',
+    description: 'Legacy monthly plan.',
+    features: []
+  }
+];
+
 function getAllPlans() {
   return PLANS;
 }
 
 function getPlanById(planId) {
-  return PLANS.find(p => p.id === planId) || null;
+  return PLANS.find(p => p.id === planId) || LEGACY_PLANS.find(p => p.id === planId) || null;
 }
 
 /**

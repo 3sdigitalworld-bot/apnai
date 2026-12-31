@@ -197,7 +197,8 @@ console.log('8. Verifying Package Glimpse & 3-Tier Pricing Matrix...');
 assert(indexHtml.includes('package-glimpse-section'));
 assert(indexHtml.includes('href="#pricing-section"'));
 assert(indexHtml.includes('package-comparison'));
-assert(indexHtml.includes('799'));
+assert(indexHtml.includes('3,999'));
+assert(indexHtml.includes('3 Month Plan'));
 assert(indexHtml.includes('7,200'));
 assert(indexHtml.includes('14,000'));
 assert(indexHtml.includes('6 Month Plan'));
@@ -252,6 +253,9 @@ config.GOOGLE_SHEETS_WEBHOOK_URL = '';
 
 // Plans catalog & date math checks
 assert.strictEqual(plansUtil.getAllPlans().length, 4);
+assert.strictEqual(plansUtil.getAllPlans().some(p => p.id === 'starter_1m'), false);
+assert.strictEqual(plansUtil.getAllPlans().some(p => p.id === 'growth_3m' && p.priceInr === 3999), true);
+assert(plansUtil.getPlanById('starter_1m')); // legacy lookup preserved for existing records
 const trialPlan = plansUtil.getPlanById('trial_7d');
 const startJan = new Date('2026-01-31T00:00:00.000Z');
 const trialDates = plansUtil.calculatePlanDates(trialPlan, startJan);
@@ -259,8 +263,8 @@ assert.strictEqual(
   new Date(trialDates.expiresAt).getTime() - new Date(trialDates.activatedAt).getTime(),
   7 * 86400000
 );
-const starterDates = plansUtil.calculatePlanDates(plansUtil.getPlanById('starter_1m'), startJan);
-assert.strictEqual(new Date(starterDates.expiresAt).getUTCMonth(), 1); // Feb (month clamping)
+const quarterlyDates = plansUtil.calculatePlanDates(plansUtil.getPlanById('growth_3m'), startJan);
+assert.strictEqual(new Date(quarterlyDates.expiresAt).getUTCMonth(), 3); // Apr (Jan 31 + 3 mo -> Apr 30)
 
 const pendingSub = plansUtil.computeSubscriptionStatus({
   planId: 'growth_6m',
@@ -399,10 +403,10 @@ function httpRequest(port, method, reqPath, body = null, cookie = '') {
 
     // 3. Simulate editing status directly in Google Sheets from PENDING to ACTIVE (without typing dates)
     db.saveSubscription('demo_user_apex_health', 'loc_718293041', {
-      planId: 'starter_1m',
-      planName: 'Starter',
-      priceInr: 799,
-      durationLabel: '1 Month',
+      planId: 'growth_3m',
+      planName: '3 Month Plan',
+      priceInr: 3999,
+      durationLabel: '3 Months',
       status: 'ACTIVE',
       activatedAt: '',
       expiresAt: ''
