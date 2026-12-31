@@ -89,6 +89,8 @@ const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 
 assert(indexHtml.includes('btn-google-login'));
 assert(indexHtml.includes('btn-demo-login'));
 assert(indexHtml.includes('Apna Business AI'));
+assert(indexHtml.includes('360° Local SEO Growth'));
+assert(indexHtml.includes('Local Directory Listings'));
 
 const dashboardHtml = fs.readFileSync(path.join(__dirname, 'public', 'dashboard.html'), 'utf8');
 assert(dashboardHtml.includes('kpi-calls-val'));
