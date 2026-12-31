@@ -18,17 +18,17 @@ const PLANS = [
   {
     id: 'growth_3m',
     name: '3 Month Plan',
-    badge: 'Quarterly',
+    badge: '🚀 2x Growth',
     priceInr: 3999,
     priceLabel: '₹3,999 / 3 Months',
     durationDays: 0,
     durationMonths: 3,
     durationLabel: '3 Months',
-    description: '90-day local SEO growth engine built for consistent Google Maps ranking & calls.',
+    description: 'Complete GMB optimization, website creation, and real-time replies.',
     features: [
-      '15 AI-Powered GMB Posts / month',
-      '30 Photos & 10 Videos / month',
-      'Local Keyword Analysis & Review Replies'
+      '25+ AI GMB Posts / month',
+      'Unlimited Photos & Videos',
+      'Website Creation + Real-time Review Replies'
     ]
   },
   {
